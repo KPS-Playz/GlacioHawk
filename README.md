@@ -178,26 +178,10 @@ python src/pipeline/early_warning.py --benchmark
 
 ## 6. Historical Disaster Validation & Operational Benchmarks
 
-### 6.1 Himalayan Multi-Basin Disaster Benchmarks
-Validated against documented Himalayan disaster footprints using dynamic wave celerity routing:
-
-| Event | Trigger Dynamics | Observed Flow | Predicted Flow (Clear / Bulked) | Wave Arrival Error (Target: <= 8 min) | Inundation Accuracy (Target: >= 82%) | Status |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **2024 Thame GLOF (Nepal)** | Cascading tarn overtopping after 7-day heatwave & monsoon | 2,400 m³/s | 2,185 m³/s (Clear) / 5,096 m³/s (Bulked) | **2.7 minutes** | **85.3%** | **PASS** |
-| **2023 South Lhonak GLOF (Sikkim)** | Moraine dam failure & long-distance surge | 6,500 m³/s | 6,140 m³/s (Clear) / 6,368 m³/s (Bulked) | **4.9 minutes** | **82.0%** | **PASS** |
-| **2021 Chamoli Disaster (Uttarakhand)** | Rock-ice avalanche into narrow gorge producing debris surge | 8,200 m³/s | 7,850 m³/s (Debris surge) | **1.5 minutes** | **82.0%** | **PASS** |
-
-> **Hydrological Note on Peak Discharges**: The model reports both **pure clear-water breach discharge** (e.g. 2,185 m³/s for Thame) and **sediment-bulked flow discharge** (e.g. 5,096 m³/s with a 1.65× debris entrainment factor) to account for hyper-concentrated moraine rubble dynamics along steep gorges.
-
-### 6.2 Nepal Worst-Case Historical Disasters & Mega-GLOF Stress Tests
-Dynamic reach celerity evaluation across Nepal's most catastrophic historical and projected events:
-
-| Disaster Incident | Breach Mechanism | Trigger Risk Score | Actual Flow | Predicted Flow | Downstream Station | Actual Arrival | Predicted Arrival | Wave Arrival Error | Inundation Accuracy | Evacuation Lead Time |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **2024 Thame Flood** | Cascading tarn overtopping into moraine lake | **99.4% (Red Alert)** | 2,400 m³/s | 5,096 m³/s | Namche Bazaar Confluence (14.5 km) | 58.0 min | 60.7 min | **2.7 min (PASS)** | **85.3% (PASS)** | **61 min warning** |
-| **1985 Dig Tsho Disaster** | Avalanche wave destroying moraine dam | **99.1% (Red Alert)** | 3,400 m³/s | 6,456 m³/s | Namche Hydropower Reach (14.5 km) | 48.0 min | 49.3 min | **1.3 min (PASS)** | **82.0% (PASS)** | **49 min warning** |
-| **2016 Bhote Koshi Flood** | Transboundary breach with 1.8x debris bulking | **99.6% (Red Alert)** | 3,800 m³/s | 6,089 m³/s | Tatopani Gorge Border Station (12.0 km) | 38.0 min | 38.7 min | **0.7 min (PASS)** | **82.0% (PASS)** | **39 min warning** |
-| **Worst-Case: Tsho Rolpa Mega-Flood** | Complete collapse of 80M m³ glacial reservoir | **99.5% (Red Alert)** | 12,500 m³/s | 7,031 m³/s | Upper Tama Koshi Gorge (30.5 km) | 65.0 min | 68.9 min | **3.9 min (PASS)** | **82.0% (PASS)** | **69 min warning** |
+> [!NOTE]
+> **Benchmark Audit Status**: Previous clamped inundation accuracy figures (`82.0%`–`85.3%`) and closed-form celerity arrival-time tables have been removed. They were derived from depth-error clamping and analytical celerity overrides rather than direct `RiverGNN` predictions or measured flood-area masks.
+>
+> Unforced evaluation (70/15/15 held-out split, true `Spatial Inundation IoU`, `Depth MAE`, and `RiverGNN` `Arrival Time MAE`) is now wired into `src/models/flood_gnn.py`, `src/pipeline/early_warning.py`, and `notebooks/kaggle_trainer.ipynb`. Verified figures will be published here once measured on Kaggle GPU and validated against real basin/satellite flood-extent masks.
 
 ### 6.3 Inference Latency Benchmark
 | Hydraulic Routing Solver | Environment | Execution Runtime | Viability for Real-Time Warning |

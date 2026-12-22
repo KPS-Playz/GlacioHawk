@@ -1,0 +1,25 @@
+name: GlacioHawk Satellite & Weather Sync
+
+on:
+  schedule:
+    - cron: "0 */6 * * *" # Every 6 hours
+  workflow_dispatch:
+
+jobs:
+  satellite-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch satellite/weather telemetry and notify HF + UI backend
+        env:
+          HF_SPACE_URL: ${{ vars.HF_SPACE_URL }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          GLACIOHAWK_API_URL: ${{ vars.GLACIOHAWK_API_URL }}
+        run: python scripts/gh_satellite_sync.py

@@ -1,0 +1,124 @@
+/* Extracted verbatim from stitch_glaciohawk_flood_warning_dashboard/glaciohawk_design_system.md */
+:root {
+  /* Status Colors (mode-agnostic, always paired with icon + word) */
+  --status-normal: #146C2E;
+  --on-status-normal: #FFFFFF;
+  --status-normal-container: #E6F4EA;
+  --on-status-normal-container: #0D471E;
+
+  --status-warning: #9A5B00;
+  --on-status-warning: #FFFFFF;
+  --status-warning-container: #FEF3C7;
+  --on-status-warning-container: #663C00;
+
+  --status-danger: #B31B1B;
+  --on-status-danger: #FFFFFF;
+  --status-danger-container: #FEE2E2;
+  --on-status-danger-container: #7F1D1D;
+
+  --status-unknown: #585F66;
+  --on-status-unknown: #FFFFFF;
+  --status-unknown-container: #E7E8EC;
+  --on-status-unknown-container: #2B3137;
+
+  /* Light Surfaces & Brand Tokens */
+  --primary: #003C5B;
+  --on-primary: #FFFFFF;
+  --primary-container: #12547A;
+  --on-primary-container: #FFFFFF;
+  --secondary: #4D6171;
+  --on-secondary: #FFFFFF;
+  --secondary-container: #CEE2F6;
+  --on-secondary-container: #1F3241;
+  --tertiary: #513200;
+  --on-tertiary: #FFFFFF;
+  --tertiary-container: #704701;
+  --on-tertiary-container: #FFFFFF;
+  --error: #BA1A1A;
+  --on-error: #FFFFFF;
+  --error-container: #FFDAD6;
+  --on-error-container: #93000A;
+
+  --background: #F8F9FD;
+  --on-background: #191C1F;
+  --surface: #F8F9FD;
+  --surface-dim: #D9DADD;
+  --surface-bright: #FFFFFF;
+  --surface-container-lowest: #FFFFFF;
+  --surface-container-low: #F3F3F7;
+  --surface-container: #EDEEF1;
+  --surface-container-high: #E7E8EC;
+  --surface-container-highest: #E1E2E6;
+  --on-surface: #191C1F;
+  --surface-variant: #DDE3EB;
+  --on-surface-variant: #41474E;
+  --outline: #71787F;
+  --outline-variant: #C1C7CF;
+  --inverse-surface: #2E3133;
+  --inverse-on-surface: #F0F1F4;
+  --inverse-primary: #96CCF8;
+
+  /* Spacing & Layout */
+  --gutter-xs: 4px;
+  --gutter-sm: 8px;
+  --gutter-md: 16px;
+  --gutter-lg: 24px;
+  --gutter-xl: 32px;
+  --page-margin: 24px;
+
+  /* Motion */
+  --motion-state-change: 120ms ease-out;
+  --motion-hold-confirm: 2000ms linear;
+}
+
+.dark {
+  --primary: #96CCF8;
+  --on-primary: #00344F;
+  --primary-container: #12547A;
+  --on-primary-container: #E6F2FF;
+  --secondary: #B5C9DC;
+  --on-secondary: #1F3241;
+  --secondary-container: #364959;
+  --on-secondary-container: #E6F2FF;
+  --tertiary: #F6BC70;
+  --on-tertiary: #462A00;
+  --tertiary-container: #704701;
+  --on-tertiary-container: #FFEEDD;
+  --error: #FFB4AB;
+  --on-error: #690005;
+  --error-container: #93000A;
+  --on-error-container: #FFDAD6;
+  --background: #111416;
+  --on-background: #E1E2E6;
+  --surface: #111416;
+  --surface-dim: #111416;
+  --surface-bright: #37393C;
+  --surface-container-lowest: #0C0E11;
+  --surface-container-low: #191C1F;
+  --surface-container: #1D2023;
+  --surface-container-high: #282A2D;
+  --surface-container-highest: #323538;
+  --on-surface: #E1E2E6;
+  --surface-variant: #41474E;
+  --on-surface-variant: #C1C7CF;
+  --outline: #8B9199;
+  --outline-variant: #41474E;
+  --inverse-surface: #E1E2E6;
+  --inverse-on-surface: #2E3133;
+  --inverse-primary: #28638A;
+}
+
+body {
+  font-family: "Commissioner", system-ui, sans-serif;
+  background-color: var(--background);
+  color: var(--on-background);
+}
+
+h1, h2, h3, .font-display {
+  font-family: "Archivo", system-ui, sans-serif;
+}
+
+.font-mono-tabular {
+  font-family: "Source Code Pro", monospace;
+  font-variant-numeric: tabular-nums;
+}

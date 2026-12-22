@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "author": "GlacioHawk",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "level_sensor", "top": -80, "left": -140, "attrs": {} },
+    { "type": "wokwi-slide-switch", "id": "link_switch", "top": 40, "left": -140, "attrs": {} },
+    { "type": "wokwi-buzzer", "id": "siren", "top": -60, "left": 180, "attrs": { "volume": "0.5" } },
+    { "type": "wokwi-led", "id": "fault_led", "top": 60, "left": 180, "attrs": { "color": "yellow" } },
+    { "type": "wokwi-led", "id": "evac_led", "top": 120, "left": 180, "attrs": { "color": "red" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "level_sensor:VCC", "esp:3V3", "red", [] ],
+    [ "level_sensor:GND", "esp:GND.1", "black", [] ],
+    [ "level_sensor:SIG", "esp:34", "green", [] ],
+    [ "link_switch:1", "esp:3V3", "red", [] ],
+    [ "link_switch:2", "esp:14", "blue", [] ],
+    [ "link_switch:3", "esp:GND.1", "black", [] ],
+    [ "siren:1", "esp:25", "orange", [] ],
+    [ "siren:2", "esp:GND.2", "black", [] ],
+    [ "fault_led:A", "esp:26", "yellow", [] ],
+    [ "fault_led:C", "esp:GND.2", "black", [] ],
+    [ "evac_led:A", "esp:27", "red", [] ],
+    [ "evac_led:C", "esp:GND.2", "black", [] ]
+  ],
+  "dependencies": {}
+}

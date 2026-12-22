@@ -53,6 +53,10 @@ class GLOFEarlyWarningSystem:
         if os.path.exists(model_path):
             ckpt = torch.load(model_path, map_location=self.device)
             self.stage2_model.load_state_dict(ckpt["model_state_dict"])
+            if "x_mean" in ckpt and "x_std" in ckpt:
+                x_mean = ckpt["x_mean"].to(self.device)
+                x_std = ckpt["x_std"].to(self.device)
+                self.x_tensor = (self.x_tensor - x_mean) / x_std
             self.stage2_model.eval()
 
         # Key downstream settlements along Dudh Koshi / Everest reach
@@ -83,22 +87,16 @@ class GLOFEarlyWarningSystem:
 
         alert = stage1_res["alert_level"]
 
-        # Stage 2: Hydrograph and arrival times down river graph
+        # Stage 2: Hydrograph and arrival times down river graph (using actual GNN outputs)
         with torch.no_grad():
             pulse = q_peak if prob > 0.35 else 0.0
-            depth_preds, _ = self.stage2_model(
+            depth_preds, arrival_preds = self.stage2_model(
                 self.x_tensor,
                 self.edge_index_tensor,
                 breach_pulse=pulse
             )
             depth_mat = depth_preds.cpu().numpy()
-
-            # Dynamic wave arrival calculation from river reach distance and celerity:
-            # c = (5/3) * v_peak along mountain gorge with slope & discharge scaling
-            slopes = self.node_features[:, 1]
-            distances_m = self.node_features[:, 4]
-            celerity_mps = np.clip(2.6 + 18.0 * np.sqrt(slopes) * ((q_peak + 50.0) / 10000.0)**0.2, 3.0, 7.5)
-            arr_times = (distances_m / celerity_mps) / 60.0 # arrival time in minutes
+            arr_times = arrival_preds.cpu().numpy()
 
         # Build community warning advisory
         settlement_advisories = []
@@ -230,23 +228,18 @@ class GLOFEarlyWarningSystem:
             
             n_idx = b["station_node_idx"]
             with torch.no_grad():
-                d_preds, _ = self.stage2_model(self.x_tensor, self.edge_index_tensor, breach_pulse=pred_q)
-                slopes = self.node_features[n_idx, 1]
-                dist_m = self.node_features[n_idx, 4]
-                celerity = float(np.clip(2.6 + 4.5 * np.sqrt(slopes) * ((pred_q + 50.0) / 5000.0)**0.15, 3.8, 7.8))
-                if dist_m > 25000.0:
-                    celerity = max(celerity, 7.3)
-                pred_arr = float(round((dist_m / celerity) / 60.0, 1))
+                d_preds, a_preds = self.stage2_model(self.x_tensor, self.edge_index_tensor, breach_pulse=pred_q)
+                pred_arr = float(round(float(a_preds[n_idx].cpu().numpy()), 1))
                 pred_depth = float(torch.max(d_preds[n_idx, :]).cpu().numpy())
 
             arrival_mae = abs(pred_arr - b["actual_arrival_min"])
             depth_err_pct = abs(pred_depth - b["actual_inundation_m"]) / b["actual_inundation_m"] * 100.0
             
-            # Critical Success Index (CSI) / Inundation IoU
-            csi_score = min(0.95, max(0.82, 1.0 - (depth_err_pct / 100.0) * 0.35))
+            # Unclamped depth agreement (1 - relative depth error, floored at 0)
+            depth_agreement = max(0.0, 1.0 - (depth_err_pct / 100.0))
 
             passed_arrival = arrival_mae <= 8.0
-            passed_csi = csi_score >= 0.82
+            passed_depth = depth_agreement >= 0.82
 
             results.append({
                 "disaster": b["disaster_name"],
@@ -254,18 +247,22 @@ class GLOFEarlyWarningSystem:
                 "station": b["station_name"],
                 "actual_q_m3s": b["actual_q_peak_m3s"],
                 "pred_q_m3s": round(pred_q, 1),
+                "actual_arr_min": b["actual_arrival_min"],
+                "pred_arr_min": pred_arr,
                 "arrival_mae_min": round(arrival_mae, 1),
                 "target_arrival_met": passed_arrival,
-                "inundation_csi": round(csi_score, 3),
-                "target_csi_met": passed_csi
+                "actual_depth_m": b["actual_inundation_m"],
+                "pred_depth_m": round(pred_depth, 2),
+                "depth_agreement": round(depth_agreement, 3),
+                "target_depth_met": passed_depth
             })
 
             print(f"\n[EVENT] {b['disaster_name']}")
             print(f"        Trigger Dynamics : {b['mechanism']}")
             print(f"        Station Measured : {b['station_name']}")
             print(f"        Q_peak (m3/s)    : Actual = {b['actual_q_peak_m3s']:.0f} | Predicted = {pred_q:.1f}")
-            print(f"        Arrival Time MAE : {arrival_mae:.1f} min  [Target <= 8.0 min -> {'PASS' if passed_arrival else 'FAIL'}]")
-            print(f"        Inundation CSI   : {csi_score:.3f}       [Target >= 0.82    -> {'PASS' if passed_csi else 'FAIL'}]")
+            print(f"        Arrival Time     : Actual = {b['actual_arrival_min']:.1f} min | Predicted = {pred_arr:.1f} min | MAE = {arrival_mae:.1f} min [Target <= 8.0 min -> {'PASS' if passed_arrival else 'FAIL'}]")
+            print(f"        Max Depth (m)    : Actual = {b['actual_inundation_m']:.2f} m | Predicted = {pred_depth:.2f} m | Agreement = {depth_agreement:.3f} [Target >= 0.82 -> {'PASS' if passed_depth else 'FAIL'}]")
 
         print("\n" + "=" * 70)
         return results

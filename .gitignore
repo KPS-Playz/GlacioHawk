@@ -37,3 +37,10 @@ export/
 Thumbs.db
 .idea/
 .vscode/
+
+# Frontend, Tests & Local DB
+frontend/node_modules/
+frontend/dist/
+.pytest_cache/
+data/*.db*
+stitch_glaciohawk_flood_warning_dashboard.zip

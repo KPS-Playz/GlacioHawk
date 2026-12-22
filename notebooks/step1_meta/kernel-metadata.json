@@ -1,0 +1,11 @@
+{
+  "id": "tgashwinyt/glaciohawk-step-1-real-lake-segmentation",
+  "title": "GlacioHawk Step 1 Real Lake Segmentation",
+  "code_file": "glaciohawk_step1_v5_convnext.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_internet": "true",
+  "dataset_sources": []
+}

@@ -1,0 +1,11 @@
+{
+  "id": "tgashwinyt/glaciohawk-glb-cache",
+  "title": "GlacioHawk GLB Dataset Cache (CPU)",
+  "code_file": "cache_glb_dataset.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": "true",
+  "enable_gpu": "false",
+  "enable_internet": "true",
+  "dataset_sources": []
+}
