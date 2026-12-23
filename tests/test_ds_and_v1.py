@@ -41,8 +41,8 @@ def test_v1_endpoints_sitl_lora_and_specs():
     client = TestClient(app)
 
     specs = client.get("/api/v1/drone/specs").json()
-    assert specs["auw_g"] == 4354.8
-    assert specs["twr_4500m_msl"] == 1.96
+    assert specs["auw_g"] == 13000.0
+    assert specs["twr_4500m_msl"] == 2.00
 
     sitl = client.post("/api/v1/sitl/step").json()
     assert sitl["ring_len"] == 1

@@ -13,10 +13,10 @@
 
   <rect x="297" y="88" width="238" height="175" rx="12" fill="#FEF3C7" stroke="#9A5B00" stroke-width="2.5"/>
   <text x="312" y="114" fill="#663C00" font-size="14" font-weight="700">Tier 2: UAV Verification</text>
-  <text x="312" y="140" fill="#191C1F" font-size="12">• 750 mm Carbon X-Quad</text>
-  <text x="312" y="160" fill="#191C1F" font-size="12">• Livox Mid-360 3D LiDAR</text>
-  <text x="312" y="180" fill="#191C1F" font-size="12">• Copernicus DEM 3D Grid</text>
-  <text x="312" y="200" fill="#191C1F" font-size="12">• RFD868x (865–867 MHz)</text>
+  <text x="312" y="140" fill="#191C1F" font-size="12">• 1,600 mm 12S X-Quad (13 kg)</text>
+  <text x="312" y="160" fill="#191C1F" font-size="12">• Pixhawk 6C + Orin NX 16GB</text>
+  <text x="312" y="180" fill="#191C1F" font-size="12">• SIYI A8 Mini + MK15 + SiK</text>
+  <text x="312" y="200" fill="#191C1F" font-size="12">• Copernicus DEM 3D Grid</text>
   <text x="312" y="232" fill="#663C00" font-size="12" font-weight="700">→ Admin confirms WARNING</text>
 
   <rect x="559" y="88" width="238" height="175" rx="12" fill="#FEE2E2" stroke="#B31B1B" stroke-width="2.5"/>

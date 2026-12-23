@@ -11,7 +11,7 @@
 | Tier | Layer | Data & Tools | Role in Alert Logic |
 |---|---|---|---|
 | **Tier 1** | **Satellite & Weather Screening** | Sentinel-1 SAR / Sentinel-2 / Copernicus DEM U-Net, Glacial Lake Observatory (`Zenodo 17802333`), Element84 STAC, Open-Meteo & GloFAS | Raises **`WATCH`** on weather or lake-area anomaly; schedules a UAV survey |
-| **Tier 2** | **UAV Verification & 3D Mapping** | 750 mm Carbon X-Quad (`4,354.8 g AUW`, TWR `3.09:1` SL / `1.96:1` @ `4,500 m`), Livox Mid-360 3D LiDAR (`25–35 m AGL`), Benewake TF03-100, RFD868x (`IN865`) | Inspects moraine freeboard/cracks/seepage; Admin confirms **`WARNING`** |
+| **Tier 2** | **UAV Verification & 3D Mapping** | 1,600 mm 12S Carbon X-Quad (`13 kg` est. AUW, target `2.0:1` TWR @ `5,200 m`), Pixhawk 6C, Jetson Orin NX `16 GB`, SIYI A8 Mini 4K, MK15 + SiK, Rangefinder | Inspects moraine freeboard/cracks/seepage; Admin confirms **`WARNING`** |
 | **Tier 3** | **Ground Sensors & State Machine** | Lake water level, downstream river gauge, moraine tilt/vibration (`src/pipeline/alert_state_machine.py`) | Fires **`EVACUATE`** automatically on threshold breach; latches siren until Admin reset; sensor/link loss → **`UNKNOWN`** |
 | **Tier 4** | **Village Nodes & Command Center** | ESP32-S3 + Ebyte E32-868T30D LoRa (`IN865`) + 120 dB Siren (Wokwi), React 19 + FastAPI Command Center + **1 Hz Python Data-Science Engine** | Dispatches village sirens & evacuation routes; computes live EWMA, Z-score, PDD melt, and basin risk |
 

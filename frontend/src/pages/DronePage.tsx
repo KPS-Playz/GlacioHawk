@@ -116,9 +116,9 @@ export function DronePage({ role }: { role: Role }) {
             ))}
           </div>
           <div className="p-2.5 rounded-lg bg-[#F3F3F7] text-[11px] font-mono-tabular space-y-0.5 border border-[#E1E2E6]">
-            <div><strong>Airframe:</strong> 750 mm Carbon X-Quad • 4,354.8 g AUW</div>
-            <div><strong>TWR:</strong> 3.09:1 (SL) • <span className="text-[#9A5B00]">1.96:1 @ 4,500m MSL</span></div>
-            <div><strong>Sensors:</strong> Livox Mid-360 (25–35m AGL) + TF03-100</div>
+            <div><strong>Airframe:</strong> 1,600 mm Carbon X-Quad • 13.0 kg AUW (12S 16–18 Ah)</div>
+            <div><strong>Target TWR:</strong> 3.50:1 (SL) • <span className="text-[#9A5B00]">2.00:1 @ 5,200m (22 min cold)</span></div>
+            <div><strong>Avionics:</strong> Pixhawk 6C + Jetson Orin NX 16GB + SIYI A8 Mini + MK15</div>
           </div>
         </div>
       </div>

@@ -13,17 +13,17 @@ from backend.cache_and_limit import RouteRateLimiter, TTLCache
 from backend.glo_loader import load_glo_lake_records
 
 HARDWARE_SPECS = {
-    "airframe": "750 mm Carbon X-Quad",
-    "auw_g": 4354.8,
-    "propulsion": "4x T-Motor MN4014 KV400 + Hobbywing XRotor Pro 50A ESC + P17x5.8 CF props",
-    "battery": "6S 22.8 V 12,000 mAh HV LiPo",
-    "twr_sea_level": 3.09,
-    "twr_4500m_msl": 1.96,
-    "twr_flag": "Slightly below 2.0 target at 4,500 m MSL; Phase 3 weight reduction planned",
-    "endurance_sea_level_min": 29.6,
-    "endurance_4500m_min": 19.9,
-    "mapping_agl_m": "25-35 m AGL (Livox Mid-360 3D LiDAR) + Benewake TF03-100 (100 m altimeter)",
-    "radio": "RFDesign RFD868x (865-867 MHz IN865 WPC band)",
+    "airframe": "1,600 mm Carbon X-Quad (Phase 2 BOM)",
+    "auw_g": 13000.0,
+    "propulsion": "4x 11.4+ kg SL-thrust motors (target; U8 Lite KV85 flagged 1.28 TWR @ 5,200m) + 60A 14S-class ESC + 32-in props",
+    "battery": "12S 44.4 V 16-18 Ah LiPo",
+    "twr_sea_level": 3.50,
+    "twr_4500m_msl": 2.00,
+    "twr_flag": "Target 2.0 TWR @ 5,200m MSL (BOM U8 Lite gives 1.28 TWR -> larger motor class required)",
+    "endurance_sea_level_min": 34.0,
+    "endurance_4500m_min": 22.0,
+    "mapping_agl_m": "25-35 m AGL (SIYI A8 Mini 4K + Jetson Orin NX 16GB + Laser Rangefinder)",
+    "radio": "SIYI MK15 (RC/Video) + Holybro SiK Telemetry + ESP32 LoRa IN865",
     "village_node": "ESP32-S3 + Ebyte E32-868T30D (3-node LoRa) + 12V 7Ah LiFePO4 + 20W Solar + HORN123 120 dB Siren",
 }
 
