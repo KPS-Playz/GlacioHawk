@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PhoneCall } from "lucide-react";
 import { api, type ClimateSnapshot, type FieldReport, type OverviewData } from "../api";
 
@@ -53,9 +53,14 @@ interface Props {
 
 export function UserPortal({ overview, reports, climate, onRefresh }: Props) {
   const [lang, setLang] = useState<"EN" | "NE">("EN");
-  const [village, setVillage] = useState("Thame_Village");
+  const firstVillage = overview.arrival_estimates.villages[0]?.village || "Thame_Village";
+  const [village, setVillage] = useState(firstVillage);
   const [obs, setObs] = useState("");
   const [sent, setSent] = useState(false);
+
+  useEffect(() => {
+    setVillage(overview.arrival_estimates.villages[0]?.village || "Thame_Village");
+  }, [overview.lake_id]);
 
   const safe = SAFE_PLACES[village] || SAFE_PLACES.Thame_Village;
 

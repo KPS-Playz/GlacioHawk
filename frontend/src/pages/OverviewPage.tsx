@@ -142,7 +142,7 @@ export function OverviewPage({ overview, climate, alerts, busy, onAction, isAdmi
             {hasRiverGauge ? `+${g!.river_level_m} m` : climate?.glofas_discharge_m3s != null ? `${climate.glofas_discharge_m3s} m³/s` : demoMode ? "2.35 m" : "UNKNOWN"}
           </div>
           <div className="text-[11px] text-[#41474E] mt-0.5">
-            {hasRiverGauge ? "River gauge active" : climate?.glofas_discharge_m3s != null ? "Dudh Koshi (GloFAS)" : demoMode ? "Below warning threshold" : "No gauge connected"}
+            {hasRiverGauge ? "River gauge active" : climate?.glofas_discharge_m3s != null ? `${(overview as unknown as { basin?: string }).basin?.split(" (")[0] || "Basin"} (GloFAS)` : demoMode ? "Below warning threshold" : "No gauge connected"}
           </div>
           <div className="h-1.5 rounded-full bg-[#E7E8EC] overflow-hidden mt-2">
             <div className={`h-full ${riverPct >= 85 ? "bg-[#B31B1B]" : riverPct >= 60 ? "bg-[#9A5B00]" : "bg-[#146C2E]"}`} style={{ width: `${riverPct}%` }} />
