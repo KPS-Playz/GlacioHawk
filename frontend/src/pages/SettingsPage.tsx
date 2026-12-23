@@ -70,7 +70,7 @@ export function SettingsPage({ overview, onAction, demoMode, onToggleDemo }: Pro
             <input type="range" min="10" max="30" value={erpDbm} onChange={(e) => setErpDbm(Number(e.target.value))} className="w-full accent-[#003C5B]" />
           </label>
           <div className="text-[11px] font-mono-tabular bg-[#F3F3F7] p-2.5 rounded border border-[#C1C7CF]">
-            Village Nodes: ESP32-S3 + Ebyte E32-868T30D (3-node LoRa) + 12V 7Ah LiFePO4 + 20W Solar + HORN123 120 dB Siren
+            UAV: 1,600 mm 12S X-Quad (Pixhawk 6C + Jetson Orin NX + SIYI MK15/SiK) • Village Nodes: ESP32-S3 + Ebyte E32-868T30D (IN865 LoRa) + 12V 7Ah LiFePO4 + 20W Solar + HORN123 120 dB Siren
           </div>
         </div>
         <button type="submit" className="px-4 py-2 rounded-lg bg-[#003C5B] text-white text-xs font-semibold">

@@ -100,9 +100,18 @@ export function DronePage({ role }: { role: Role }) {
             )}
           </div>
 
-          <div className="text-xs text-[#585F66] bg-[#F3F3F7] p-2.5 rounded-lg border border-[#E1E2E6]">
-            No live RTSP drone video connected. Drone RGB segmentation (water, ice, rock) awaits labelled UAV tiles.
-          </div>
+          {sitlFrame ? (
+            <div className="rounded-lg border border-[#E1E2E6] overflow-hidden bg-[#191C1F] relative">
+              <img src="/stitch-assets/gazebo_simulation.gif" alt="Gazebo HAWK Survey Simulation" className="w-full h-44 object-cover opacity-95" />
+              <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-[#FEF3C7] text-[#663C00] font-mono-tabular text-[10px] font-bold">
+                SIMULATION • GAZEBO / HAWK_CAM
+              </span>
+            </div>
+          ) : (
+            <div className="text-xs text-[#585F66] bg-[#F3F3F7] p-2.5 rounded-lg border border-[#E1E2E6]">
+              No live RTSP drone video connected. Step or Auto-Stream SITL to preview the Gazebo survey feed.
+            </div>
+          )}
         </div>
 
         <div className="bg-white rounded-xl border border-[#C1C7CF]/70 p-4 flex flex-col justify-between space-y-3">

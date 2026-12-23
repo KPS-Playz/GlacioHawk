@@ -59,6 +59,8 @@ export function OverviewPage({ overview, climate, alerts, busy, onAction, isAdmi
   const total48hPrecip = precipArr.reduce((a, b) => a + b, 0);
   const elevated48h = total48hPrecip >= 25 || maxT >= 9.5;
 
+  const tempRatio = hasClimate ? Math.min(100, Math.max(8, Math.round(((climate!.current_temp_c! + 10) / 22) * 100))) : demoMode ? 25 : 0;
+  const tempVal = hasClimate ? climate!.current_temp_c! : -5;
   const rainRatio = hasClimate ? Math.min(100, Math.round(((climate?.rain_7d_mm ?? 0) / 60) * 100)) : demoMode ? 42 : 0;
   const lakePct = hasLakeGauge ? Math.min(100, Math.round((g!.lake_level_m! / Math.max(0.1, overview.thresholds.lake_level_evacuate_m)) * 100)) : demoMode ? 48 : 0;
   const riverPct = hasRiverGauge ? Math.min(100, Math.round((g!.river_level_m! / Math.max(0.1, overview.thresholds.river_level_evacuate_m)) * 100)) : demoMode ? 36 : 0;
@@ -88,7 +90,10 @@ export function OverviewPage({ overview, climate, alerts, busy, onAction, isAdmi
           </div>
           <div className="font-display text-2xl font-bold mt-1.5">{hasClimate ? `${climate!.current_temp_c} °C` : "UNKNOWN"}</div>
           <div className="text-[11px] text-[#41474E] mt-0.5">{hasClimate ? `Observed ${climate!.observed_at}` : "Click Fetch Nepal Climate"}</div>
-          <div className="font-mono-tabular text-[10px] text-[#71787F] mt-2">{hasClimate ? "REAL · OPEN-METEO" : "UNKNOWN"}</div>
+          <div className="h-1.5 rounded-full bg-[#E7E8EC] overflow-hidden mt-2">
+            <div className={`h-full ${tempVal >= 12 ? "bg-[#B31B1B]" : tempVal >= 9.5 ? "bg-[#9A5B00]" : "bg-[#146C2E]"}`} style={{ width: `${tempRatio}%` }} />
+          </div>
+          <div className="font-mono-tabular text-[10px] text-[#71787F] mt-1">{hasClimate ? "REAL · OPEN-METEO" : "UNKNOWN"}</div>
         </div>
 
         <div className={`rounded-xl border border-[#C1C7CF]/70 p-3.5 ${hasClimate ? "bg-white" : "bg-[#F3F3F7]"}`}>
