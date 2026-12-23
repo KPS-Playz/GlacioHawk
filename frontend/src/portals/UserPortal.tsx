@@ -28,6 +28,20 @@ const SAFE_PLACES: Record<string, { place: string; walk: string; steps: string[]
     walk: "15 min walk uphill • Well above river",
     steps: ["Move uphill toward Lukla ridge.", "Keep clear of low river terraces.", "Wait for local authority update."],
   },
+  Na_Gaon: { place: "Na Gaon Upper Pasture Ridge", walk: "9 min walk uphill • Above Rolwaling", steps: ["Move uphill away from Rolwaling Khola.", "Gather at the upper yak pasture.", "Wait for warden clearance."] },
+  Beding: { place: "Beding Monastery Slope", walk: "10 min walk uphill • North bank", steps: ["Leave river bridge immediately.", "Climb to Beding Gompa terrace.", "Wait for all-clear."] },
+  Simigaon: { place: "Simigaon Ridge School", walk: "12 min walk uphill • Above Tama Koshi", steps: ["Move uphill toward Simigaon ridge.", "Stay clear of riverbanks.", "Wait for authority update."] },
+  Gongar_Khola: { place: "Gongar Hilltop Evacuation Point", walk: "10 min walk uphill • East slope", steps: ["Climb away from Gongar confluence.", "Wait at hilltop shelter."] },
+  Busti_Powerhouse: { place: "Busti Highway High Ground", walk: "12 min walk uphill • Above river", steps: ["Evacuate powerhouse floor.", "Move uphill above road level."] },
+  Chhukung: { place: "Chhukung Moraine Ridge", walk: "8 min walk uphill • North ridge", steps: ["Move uphill away from Imja Khola.", "Wait at upper lodge terrace."] },
+  Dingboche: { place: "Dingboche Upper Chorten Ridge", walk: "10 min walk uphill • Above valley", steps: ["Climb toward the upper stupa.", "Keep clear of riverbeds."] },
+  Pangboche: { place: "Pangboche Upper Gompa", walk: "12 min walk uphill • West slope", steps: ["Move uphill to Pangboche Monastery.", "Wait for warden clearance."] },
+  Tengboche: { place: "Tengboche Monastery Ridge", walk: "14 min walk uphill • High ridge", steps: ["Climb above the Imja/Dudh Koshi gorge.", "Wait at monastery courtyard."] },
+  Lhonak_Valley: { place: "Lhonak High Moraine Terrace", walk: "10 min walk uphill • Above valley floor", steps: ["Move uphill away from Lhonak stream.", "Wait for rescue/authority update."] },
+  Chungthang_Dam: { place: "Chungthang Police/School Ridge", walk: "12 min walk uphill • Above Teesta", steps: ["Leave dam/riverbank immediately.", "Climb to Chungthang upper road."] },
+  Mangan: { place: "Mangan District Hospital Ridge", walk: "15 min walk uphill • High ground", steps: ["Move uphill away from Teesta bridge.", "Assemble at Mangan upper ground."] },
+  Dikchu: { place: "Dikchu Upper Bazaar Slope", walk: "12 min walk uphill • Above Teesta", steps: ["Leave low river terraces.", "Climb to upper highway."] },
+  Singtam: { place: "Singtam Adarsh Gaon Ridge", walk: "15 min walk uphill • Above Teesta", steps: ["Move away from Singtam river bridge.", "Climb to upper hill slope."] },
 };
 
 interface Props {

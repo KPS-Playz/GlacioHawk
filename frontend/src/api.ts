@@ -99,11 +99,11 @@ async function req<T>(path: string, role: Role = "Admin", init?: RequestInit): P
 }
 
 export const api = {
-  getOverview: () => req<OverviewData>("/api/overview"),
+  getOverview: (lakeId = "Thame_Tarn") => req<OverviewData>(`/api/overview?lake_id=${encodeURIComponent(lakeId)}`),
   getAudit: () => req<{ audit: AuditEntry[] }>("/api/audit"),
   getReports: () => req<{ reports: FieldReport[] }>("/api/reports"),
-  getAutomationStatus: () => req<{ last_run: ClimateSnapshot | null }>("/api/automation/status"),
-  runAutomation: () => req<ClimateSnapshot>("/api/automation/run", "Admin", { method: "POST" }),
+  getAutomationStatus: (lakeId = "Thame_Tarn") => req<{ last_run: ClimateSnapshot | null }>(`/api/automation/status?lake_id=${encodeURIComponent(lakeId)}`),
+  runAutomation: (lakeId = "Thame_Tarn") => req<ClimateSnapshot>(`/api/automation/run?lake_id=${encodeURIComponent(lakeId)}`, "Admin", { method: "POST" }),
   getV1Lakes: () => req<{ label: string; items: LakeRegistryItem[] }>("/api/v1/lakes"),
   getV1Alerts: () => req<{ items: V1AlertItem[]; fsm_state: string }>("/api/v1/alerts"),
   fetchLakeStac: (lakeId: string, lat: number, lon: number) =>
@@ -123,27 +123,27 @@ export const api = {
       "Admin",
       { method: "POST" }
     ),
-  updateThresholds: (actor: string, body: { lake_level_evacuate_m: number; river_level_evacuate_m: number; warning_ack_timeout_sec: number }) =>
-    req("/api/alerts/thresholds", "Admin", { method: "POST", body: JSON.stringify({ actor, ...body }) }),
-  confirmWatch: (actor: string, reason: string) =>
-    req("/api/alerts/watch", "Admin", { method: "POST", body: JSON.stringify({ actor, reason }) }),
-  confirmWarning: (actor: string, source: string) =>
-    req("/api/alerts/warning", "Admin", { method: "POST", body: JSON.stringify({ actor, source }) }),
-  ackWarning: (actor: string, role: Role) =>
-    req("/api/alerts/ack", role, { method: "POST", body: JSON.stringify({ actor }) }),
-  manualEvacuate: (actor: string, villages: string[], role: Role = "Admin") =>
-    req("/api/alerts/evacuate", role, {
+  updateThresholds: (actor: string, body: { lake_level_evacuate_m: number; river_level_evacuate_m: number; warning_ack_timeout_sec: number }, lakeId = "Thame_Tarn") =>
+    req(`/api/alerts/thresholds?lake_id=${encodeURIComponent(lakeId)}`, "Admin", { method: "POST", body: JSON.stringify({ actor, ...body }) }),
+  confirmWatch: (actor: string, reason: string, lakeId = "Thame_Tarn") =>
+    req(`/api/alerts/watch?lake_id=${encodeURIComponent(lakeId)}`, "Admin", { method: "POST", body: JSON.stringify({ actor, reason }) }),
+  confirmWarning: (actor: string, source: string, lakeId = "Thame_Tarn") =>
+    req(`/api/alerts/warning?lake_id=${encodeURIComponent(lakeId)}`, "Admin", { method: "POST", body: JSON.stringify({ actor, source }) }),
+  ackWarning: (actor: string, role: Role, lakeId = "Thame_Tarn") =>
+    req(`/api/alerts/ack?lake_id=${encodeURIComponent(lakeId)}`, role, { method: "POST", body: JSON.stringify({ actor }) }),
+  manualEvacuate: (actor: string, villages: string[], role: Role = "Admin", lakeId = "Thame_Tarn") =>
+    req(`/api/alerts/evacuate?lake_id=${encodeURIComponent(lakeId)}`, role, {
       method: "POST",
       body: JSON.stringify({ actor, villages, hold_confirmed: true }),
     }),
-  cancelAlert: (actor: string, role: Role = "Admin") =>
-    req<{ state: AlertState; siren_active: boolean }>("/api/alerts/cancel", role, {
+  cancelAlert: (actor: string, role: Role = "Admin", lakeId = "Thame_Tarn") =>
+    req<{ state: AlertState; siren_active: boolean }>(`/api/alerts/cancel?lake_id=${encodeURIComponent(lakeId)}`, role, {
       method: "POST",
       body: JSON.stringify({ actor }),
     }),
-  getDemGrid: () =>
-    req<{ label: string; size: number; grid: number[][]; min_m?: number; max_m?: number }>("/api/v1/terrain/dem-grid"),
-  getLiveAnalytics: () =>
+  getDemGrid: (lat = 27.858, lon = 86.588) =>
+    req<{ label: string; size: number; grid: number[][]; min_m?: number; max_m?: number }>(`/api/v1/terrain/dem-grid?lat=${lat}&lon=${lon}`),
+  getLiveAnalytics: (lakeId = "Thame_Tarn") =>
     req<{
       ts: number;
       tick: number;
@@ -155,11 +155,15 @@ export const api = {
       anomaly_flag: boolean;
       sensor_status: string;
       data_label: string;
-    }>("/api/v1/analytics/live"),
-  serviceTick: (simulatedNowTs?: number) =>
-    req(simulatedNowTs ? `/api/service/tick?simulated_now_ts=${simulatedNowTs}` : "/api/service/tick", "Service", {
-      method: "POST",
-    }),
+    }>(`/api/v1/analytics/live?lake_id=${encodeURIComponent(lakeId)}`),
+  serviceTick: (simulatedNowTs?: number, lakeId = "Thame_Tarn") =>
+    req(
+      simulatedNowTs
+        ? `/api/service/tick?simulated_now_ts=${simulatedNowTs}&lake_id=${encodeURIComponent(lakeId)}`
+        : `/api/service/tick?lake_id=${encodeURIComponent(lakeId)}`,
+      "Service",
+      { method: "POST" }
+    ),
   submitReport: (user_id: string, village: string, observation: string) =>
     req("/api/reports", "User", { method: "POST", body: JSON.stringify({ user_id, village, observation }) }),
   evalLakeGap: (area_km2: number | null, valid_coverage_pct: number, source: "S1" | "S2") =>

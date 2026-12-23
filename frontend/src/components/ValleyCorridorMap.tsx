@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Activity, Clock, MapPin, Radio } from "lucide-react";
 import type { LakeRegistryItem, OverviewData } from "../api";
 
@@ -6,15 +6,6 @@ interface Props {
   overview: OverviewData;
   gloLake: LakeRegistryItem | null;
 }
-
-const ELEVATIONS_M: Record<string, number> = {
-  Thame_Tarn: 4855,
-  Thame_Village: 3800,
-  Namche_Confluence: 3440,
-  Jorsalle: 2740,
-  Phakding: 2610,
-  Lukla_Valley: 2450,
-};
 
 const COORDS = [
   { x: 52, y: 42 },
@@ -27,10 +18,12 @@ const COORDS = [
 
 export function ValleyCorridorMap({ overview, gloLake }: Props) {
   const [selectedId, setSelectedId] = useState<string>(overview.lake_id);
-  const villages = overview.arrival_estimates.villages;
+  useEffect(() => setSelectedId(overview.lake_id), [overview.lake_id]);
+  const villages = overview.arrival_estimates.villages as Array<{ village: string; distance_km: number; earliest_min: number; typical_min: number; elev_m?: number }>;
   const selVillage = villages.find((v) => v.village === selectedId);
   const selNode = overview.village_nodes.find((n) => n.node_id === selectedId);
   const isLake = selectedId === overview.lake_id;
+  const lakeElev = gloLake?.elev_m ?? 4855;
 
   const ridgePath = "M0,36 L55,22 L120,48 L195,30 L275,66 L360,54 L445,88 L560,76 L560,180 L0,180 Z";
   const valleyPath = "M0,46 Q95,62 145,78 T238,98 T330,126 T422,138 T560,154 L560,180 L0,180 Z";
@@ -71,7 +64,7 @@ export function ValleyCorridorMap({ overview, gloLake }: Props) {
             {selectedId === overview.lake_id && <circle cx={COORDS[0].x} cy={COORDS[0].y} r="16" fill="#003C5B" opacity="0.15" />}
             <circle cx={COORDS[0].x} cy={COORDS[0].y} r="11" fill="#FEF3C7" stroke="#9A5B00" strokeWidth="2.5" />
             <text x={COORDS[0].x} y={COORDS[0].y - 16} textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#191C1F">{overview.lake_id}</text>
-            <text x={COORDS[0].x} y={COORDS[0].y + 22} textAnchor="middle" fontSize="7.5" fill="#41474E">{ELEVATIONS_M[overview.lake_id] ?? 4855} m</text>
+            <text x={COORDS[0].x} y={COORDS[0].y + 22} textAnchor="middle" fontSize="7.5" fill="#41474E">{Math.round(lakeElev)} m</text>
           </g>
 
           {/* Downstream Village Nodes */}
@@ -81,7 +74,7 @@ export function ValleyCorridorMap({ overview, gloLake }: Props) {
             const isSel = selectedId === v.village;
             const fill = node?.siren_active ? "#FEE2E2" : node?.fault ? "#E7E8EC" : "#E6F4EA";
             const stroke = node?.siren_active ? "#B31B1B" : node?.fault ? "#585F66" : "#146C2E";
-            const elev = ELEVATIONS_M[v.village];
+            const elev = v.elev_m;
             return (
               <g key={v.village} className="cursor-pointer" onClick={() => setSelectedId(v.village)}>
                 {isSel && <circle cx={pt.x} cy={pt.y} r="15" fill={stroke} opacity="0.18" />}
@@ -112,7 +105,7 @@ export function ValleyCorridorMap({ overview, gloLake }: Props) {
             {isLake ? (gloLake?.area_km2 != null ? `${gloLake.area_km2} km²` : "UNKNOWN") : `${selVillage?.distance_km ?? 0} km`}
           </div>
           <div className="text-[11px] text-[#41474E]">
-            {isLake ? `Elev ${ELEVATIONS_M[selectedId] ?? 4855} m` : `-${(ELEVATIONS_M[overview.lake_id] ?? 4855) - (ELEVATIONS_M[selectedId] ?? 3000)} m drop`}
+            {isLake ? `Elev ${Math.round(lakeElev)} m` : `-${Math.max(0, Math.round(lakeElev - (selVillage?.elev_m ?? 3000)))} m drop`}
           </div>
         </div>
 

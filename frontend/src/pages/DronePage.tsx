@@ -14,7 +14,7 @@ interface SitlFrame {
   rssi_dbm: number;
 }
 
-export function DronePage({ role }: { role: Role }) {
+export function DronePage({ role, lakeId = "Thame_Tarn", lat = 27.858, lon = 86.588 }: { role: Role; lakeId?: string; lat?: number; lon?: number }) {
   const [command, setCommand] = useState<string>("NONE (UNKNOWN)");
   const [sitlFrame, setSitlFrame] = useState<SitlFrame | null>(null);
   const [history, setHistory] = useState<SitlFrame[]>([]);
@@ -134,7 +134,7 @@ export function DronePage({ role }: { role: Role }) {
         </div>
       </div>
 
-      <Terrain3DView />
+      <Terrain3DView lakeId={lakeId} lat={lat} lon={lon} />
     </div>
   );
 }

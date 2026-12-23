@@ -26,15 +26,16 @@ export function App() {
   const [activeLake, setActiveLake] = useState("Thame_Tarn");
   const [liveDs, setLiveDs] = useState<Awaited<ReturnType<typeof api.getLiveAnalytics>> | null>(null);
 
-  const loadAll = useCallback(async () => {
+  const loadAll = useCallback(async (lakeOverride?: string) => {
+    const lid = lakeOverride ?? activeLake;
     try {
       const [ov, au, rp, cl, al, ds] = await Promise.all([
-        api.getOverview(),
+        api.getOverview(lid),
         api.getAudit(),
         api.getReports(),
-        api.getAutomationStatus(),
+        api.getAutomationStatus(lid),
         api.getV1Alerts(),
-        api.getLiveAnalytics().catch(() => null),
+        api.getLiveAnalytics(lid).catch(() => null),
       ]);
       setOverview(ov);
       setAudit(au.audit);
@@ -46,7 +47,7 @@ export function App() {
     } catch {
       setError("Backend unreachable — sensor/system state UNKNOWN.");
     }
-  }, []);
+  }, [activeLake]);
 
   useEffect(() => {
     loadAll();
@@ -90,6 +91,11 @@ export function App() {
     }
   };
 
+  const selectLake = (lid: string) => {
+    setActiveLake(lid);
+    setTargetVillage("ALL");
+  };
+
   const targetList = targetVillage === "ALL" ? [] : [targetVillage];
 
   return (
@@ -107,6 +113,16 @@ export function App() {
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <select
+                aria-label="Active Lake"
+                value={activeLake}
+                onChange={(e) => selectLake(e.target.value)}
+                className="rounded-lg border border-[#003C5B]/40 bg-[#EBF4FB] px-3 py-2 text-xs font-semibold text-[#003C5B]"
+              >
+                {["Thame_Tarn", "Tsho_Rolpa", "Imja_Tsho", "South_Lhonak"].map((lid) => (
+                  <option key={lid} value={lid}>{lid.replace("_", " ")}</option>
+                ))}
+              </select>
+              <select
                 aria-label="Target Village"
                 value={targetVillage}
                 onChange={(e) => setTargetVillage(e.target.value)}
@@ -120,13 +136,13 @@ export function App() {
               {(role === "Admin" || role === "Service") && (
                 <HoldEmergencyButton
                   disabled={busy}
-                  onTrigger={() => runAction(() => api.manualEvacuate(role.toLowerCase(), targetList, role))}
+                  onTrigger={() => runAction(() => api.manualEvacuate(role.toLowerCase(), targetList, role, activeLake))}
                 />
               )}
               {overview.state === "EVACUATE" && role === "Admin" && (
                 <button
                   disabled={busy}
-                  onClick={() => runAction(() => api.cancelAlert("admin-1", role))}
+                  onClick={() => runAction(() => api.cancelAlert("admin-1", role, activeLake))}
                   className="px-3 py-2 rounded-lg bg-[#146C2E] text-white text-xs font-semibold hover:bg-[#0D471E]"
                 >
                   Cancel Active Alert
@@ -150,12 +166,19 @@ export function App() {
           )}
 
           {overview && role !== "User" && tab === "Overview" && (
-            <OverviewPage overview={overview} climate={climate} alerts={alerts} busy={busy} onAction={runAction} isAdmin={role === "Admin"} demoMode={demoMode} liveDs={liveDs} />
+            <OverviewPage overview={overview} climate={climate} alerts={alerts} busy={busy} onAction={runAction} isAdmin={role === "Admin"} demoMode={demoMode} liveDs={liveDs} onSelectLake={selectLake} />
           )}
           {overview && role !== "User" && tab === "Lakes" && (
-            <LakesPage activeLake={activeLake} onSelectLake={setActiveLake} />
+            <LakesPage activeLake={activeLake} onSelectLake={selectLake} />
           )}
-          {overview && role !== "User" && tab === "Drone" && <DronePage role={role} />}
+          {overview && role !== "User" && tab === "Drone" && (
+            <DronePage
+              role={role}
+              lakeId={activeLake}
+              lat={(overview as unknown as { lat?: number }).lat ?? 27.858}
+              lon={(overview as unknown as { lon?: number }).lon ?? 86.588}
+            />
+          )}
           {overview && role !== "User" && tab === "Alerts" && (
             <AlertsPage overview={overview} audit={audit} onAction={runAction} isAdmin={role === "Admin"} />
           )}

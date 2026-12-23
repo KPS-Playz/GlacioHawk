@@ -22,11 +22,12 @@ interface Props {
   isAdmin: boolean;
   demoMode: boolean;
   liveDs?: LiveDs | null;
+  onSelectLake?: (lakeId: string) => void;
 }
 
 const DEMO_PRECIP = [0.4, 0.8, 1.5, 3.2, 4.8, 2.9, 1.6, 0.7];
 
-export function OverviewPage({ overview, climate, alerts, busy, onAction, isAdmin, demoMode, liveDs }: Props) {
+export function OverviewPage({ overview, climate, alerts, busy, onAction, isAdmin, demoMode, liveDs, onSelectLake }: Props) {
   const [allLakes, setAllLakes] = useState<LakeRegistryItem[]>([]);
   const gloLake = allLakes.find((i) => i.lake_id === overview.lake_id) ?? allLakes[0] ?? null;
 
@@ -72,7 +73,7 @@ export function OverviewPage({ overview, climate, alerts, busy, onAction, isAdmi
         <h2 className="font-display font-semibold text-sm text-[#191C1F]">Current Conditions</h2>
         <button
           disabled={busy}
-          onClick={() => onAction(() => api.runAutomation())}
+          onClick={() => onAction(() => api.runAutomation(overview.lake_id))}
           className="px-3 py-1.5 rounded-lg bg-[#003C5B] text-white text-xs font-semibold hover:bg-[#12547A]"
         >
           Fetch Nepal Climate Now
@@ -274,15 +275,15 @@ export function OverviewPage({ overview, climate, alerts, busy, onAction, isAdmi
           <div className="flex flex-wrap gap-2">
             {isAdmin && (
               <>
-                <button disabled={busy} onClick={() => onAction(() => api.confirmWatch("admin-1", "Operator review"))} className="px-3 py-2 rounded-lg bg-[#003C5B] text-white text-xs font-semibold">
+                <button disabled={busy} onClick={() => onAction(() => api.confirmWatch("admin-1", "Operator review", overview.lake_id))} className="px-3 py-2 rounded-lg bg-[#003C5B] text-white text-xs font-semibold">
                   Confirm WATCH
                 </button>
-                <button disabled={busy} onClick={() => onAction(() => api.confirmWarning("admin-1", "sensor-or-drone"))} className="px-3 py-2 rounded-lg bg-[#9A5B00] text-white text-xs font-semibold">
+                <button disabled={busy} onClick={() => onAction(() => api.confirmWarning("admin-1", "sensor-or-drone", overview.lake_id))} className="px-3 py-2 rounded-lg bg-[#9A5B00] text-white text-xs font-semibold">
                   Confirm WARNING
                 </button>
               </>
             )}
-            <button disabled={busy} onClick={() => onAction(() => api.serviceTick(Date.now() / 1000 + 360))} className="px-3 py-2 rounded-lg bg-[#EDEEF1] text-[#191C1F] text-xs font-semibold border border-[#C1C7CF]">
+            <button disabled={busy} onClick={() => onAction(() => api.serviceTick(Date.now() / 1000 + 360, overview.lake_id))} className="px-3 py-2 rounded-lg bg-[#EDEEF1] text-[#191C1F] text-xs font-semibold border border-[#C1C7CF]">
               Run +6 min Escalation Check
             </button>
           </div>
@@ -303,7 +304,11 @@ export function OverviewPage({ overview, climate, alerts, busy, onAction, isAdmi
                 lk.area_status === "NORMAL" ? "bg-[#E6F4EA] text-[#0D471E]" :
                 "bg-[#E7E8EC] text-[#2B3137]";
               return (
-                <div key={lk.lake_id} className="p-2.5 rounded-lg bg-[#F8F9FD] border border-[#E1E2E6] space-y-1">
+                <div
+                  key={lk.lake_id}
+                  onClick={() => onSelectLake?.(lk.lake_id)}
+                  className={`cursor-pointer p-2.5 rounded-lg bg-[#F8F9FD] border space-y-1 ${overview.lake_id === lk.lake_id ? "border-[#003C5B] ring-1 ring-[#003C5B]" : "border-[#E1E2E6]"}`}
+                >
                   <div className="flex items-center justify-between gap-1">
                     <strong className="text-[#003C5B]">{lk.lake_id}</strong>
                     <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${badge}`}>{lk.area_status}</span>

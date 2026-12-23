@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 
-export function Terrain3DView() {
+export function Terrain3DView({ lakeId = "Thame_Tarn", lat = 27.858, lon = 86.588 }: { lakeId?: string; lat?: number; lon?: number }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [angle, setAngle] = useState(0.6);
   const [dem, setDem] = useState<{ label: string; size: number; grid: number[][]; min_m?: number; max_m?: number } | null>(null);
 
   useEffect(() => {
-    api.getDemGrid().then(setDem).catch(() => setDem({ label: "UNKNOWN", size: 0, grid: [] }));
-  }, []);
+    api.getDemGrid(lat, lon).then(setDem).catch(() => setDem({ label: "UNKNOWN", size: 0, grid: [] }));
+  }, [lat, lon]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -71,7 +71,7 @@ export function Terrain3DView() {
       <div className="flex items-center justify-between mb-2">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="font-display font-semibold text-[#003C5B]">3D Copernicus DEM Terrain (Thame Tarn)</h3>
+            <h3 className="font-display font-semibold text-[#003C5B]">3D Copernicus DEM Terrain ({lakeId.replace("_", " ")})</h3>
             <span className="text-[10px] font-mono-tabular px-2 py-0.5 rounded bg-[#E6F4EA] text-[#0D471E]">
               {dem?.label || "LOADING"}
             </span>

@@ -99,3 +99,24 @@ def test_cancel_alert_and_glo_lakes():
     assert thame["data_label"] == "REAL_GLO_S1_2017_2024"
     assert thame["area_km2"] is not None
 
+
+def test_multi_lake_isolation_and_downstream_paths():
+    client = TestClient(create_app())
+    sikkim = client.get("/api/overview?lake_id=South_Lhonak").json()
+    assert sikkim["lake_id"] == "South_Lhonak"
+    assert sikkim["basin_order"][0] == "South_Lhonak"
+    assert "Chungthang_Dam" in sikkim["basin_order"]
+
+    rolpa = client.get("/api/overview?lake_id=Tsho_Rolpa").json()
+    assert "Na_Gaon" in rolpa["basin_order"]
+
+    # Triggering EVACUATE on South_Lhonak must leave Thame_Tarn NORMAL
+    r_evac = client.post(
+        "/api/alerts/evacuate?lake_id=South_Lhonak",
+        json={"actor": "admin-1", "villages": ["Chungthang_Dam"], "hold_confirmed": True},
+        headers={"X-Role": "Admin"},
+    )
+    assert r_evac.status_code == 200
+    assert client.get("/api/overview?lake_id=South_Lhonak").json()["state"] == "EVACUATE"
+    assert client.get("/api/overview?lake_id=Thame_Tarn").json()["state"] == "NORMAL"
+
