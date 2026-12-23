@@ -27,12 +27,13 @@ interface Props {
 const DEMO_PRECIP = [0.4, 0.8, 1.5, 3.2, 4.8, 2.9, 1.6, 0.7];
 
 export function OverviewPage({ overview, climate, alerts, busy, onAction, isAdmin, demoMode, liveDs }: Props) {
-  const [gloLake, setGloLake] = useState<LakeRegistryItem | null>(null);
+  const [allLakes, setAllLakes] = useState<LakeRegistryItem[]>([]);
+  const gloLake = allLakes.find((i) => i.lake_id === overview.lake_id) ?? allLakes[0] ?? null;
 
   useEffect(() => {
     api.getV1Lakes()
-      .then((r) => setGloLake(r.items.find((i) => i.lake_id === overview.lake_id) ?? r.items[0] ?? null))
-      .catch(() => setGloLake(null));
+      .then((r) => setAllLakes(r.items))
+      .catch(() => setAllLakes([]));
   }, [overview.lake_id]);
 
   const hasClimate = climate && climate.current_temp_c !== null;
@@ -287,6 +288,36 @@ export function OverviewPage({ overview, climate, alerts, busy, onAction, isAdmi
           </div>
         </div>
       </div>
+
+      {/* Multi-Lake Basin Summary so Admin & Service see all 4 Monitored Lakes */}
+      {allLakes.length > 0 && (
+        <div className="bg-white rounded-xl border border-[#C1C7CF]/70 p-4 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display font-semibold text-base">Monitored Himalayan Lakes & Basins ({allLakes.length})</h3>
+            <span className="font-mono-tabular text-[10px] text-[#71787F]">GLACIAL LAKE OBSERVATORY (S1)</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+            {allLakes.map((lk) => {
+              const badge =
+                lk.area_status === "WARNING" ? "bg-[#FEF3C7] text-[#663C00]" :
+                lk.area_status === "NORMAL" ? "bg-[#E6F4EA] text-[#0D471E]" :
+                "bg-[#E7E8EC] text-[#2B3137]";
+              return (
+                <div key={lk.lake_id} className="p-2.5 rounded-lg bg-[#F8F9FD] border border-[#E1E2E6] space-y-1">
+                  <div className="flex items-center justify-between gap-1">
+                    <strong className="text-[#003C5B]">{lk.lake_id}</strong>
+                    <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${badge}`}>{lk.area_status}</span>
+                  </div>
+                  <div className="text-[11px] text-[#41474E]">{lk.basin} • {lk.elev_m} m</div>
+                  <div className="font-mono-tabular text-[11px]">
+                    {lk.area_km2 != null ? `${lk.area_km2} km² (${lk.expansion_rate_pct_yr ?? 0}%/yr)` : "Area: UNKNOWN"}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
