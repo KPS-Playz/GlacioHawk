@@ -117,12 +117,24 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ command }),
     }),
-  stepSitl: () =>
-    req<{ ring_len: number; frame: { label: string; seq: number; mode: string; lat: number; lon: number; agl_m: number; battery_v: number; rssi_dbm: number } }>(
-      "/api/v1/sitl/step",
+  stepSitl: (lakeId = "Thame_Tarn") =>
+    req<{ ring_len: number; frame: { label: string; lake_id?: string; seq: number; mode: string; lat: number; lon: number; agl_m: number; battery_v: number; rssi_dbm: number } }>(
+      `/api/v1/sitl/step?lake_id=${encodeURIComponent(lakeId)}`,
       "Admin",
       { method: "POST" }
     ),
+  getDroneStation: (lakeId = "Thame_Tarn") =>
+    req<{
+      lake_id: string;
+      label: string;
+      station: { name: string; lat: number; lon: number; elev_m: number; dist_km: number; power_mode: string; line_clearance_m: number | null; shelter_temp_c: number; soc_pct: number };
+      mission: { lake_id: string; status: string; reason: string };
+    }>(`/api/v1/drone/station?lake_id=${encodeURIComponent(lakeId)}`),
+  dispatchDrone: (lakeId: string, reason: string, role: Role = "Admin") =>
+    req<{ label: string; mission: { lake_id: string; status: string; reason: string } }>("/api/v1/drone/dispatch", role, {
+      method: "POST",
+      body: JSON.stringify({ lake_id: lakeId, reason }),
+    }),
   updateThresholds: (actor: string, body: { lake_level_evacuate_m: number; river_level_evacuate_m: number; warning_ack_timeout_sec: number }, lakeId = "Thame_Tarn") =>
     req(`/api/alerts/thresholds?lake_id=${encodeURIComponent(lakeId)}`, "Admin", { method: "POST", body: JSON.stringify({ actor, ...body }) }),
   confirmWatch: (actor: string, reason: string, lakeId = "Thame_Tarn") =>

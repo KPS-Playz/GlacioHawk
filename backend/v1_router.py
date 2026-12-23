@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from backend.ds_primitives import (
     AlertPriorityQueue, EWMAFilter, HysteresisFSM, RingBuffer, TokenBucketRateLimiter,
 )
+from backend.basin_registry import get_basin_config
 from backend.cache_and_limit import RouteRateLimiter, TTLCache
 from backend.glo_loader import load_glo_lake_records
 
@@ -187,6 +188,34 @@ def build_v1_router() -> APIRouter:
         await publish("node_health", payload)
         return payload
 
+    active_mission = {"lake_id": "Thame_Tarn", "lat": 27.858, "lon": 86.588, "reason": "Standby at pad", "status": "STANDBY", "dispatched_at": None}
+
+    class DroneDispatchIn(BaseModel):
+        lake_id: str = "Thame_Tarn"
+        reason: str = "Operator anomaly check"
+
+    @router.get("/drone/station")
+    def drone_station(lake_id: str = "Thame_Tarn"):
+        cfg = get_basin_config(lake_id)
+        return {"lake_id": lake_id, "label": "SIMULATION_PLAN", "station": cfg["station"], "mission": active_mission}
+
+    @router.post("/drone/dispatch")
+    async def drone_dispatch(req: DroneDispatchIn, x_role: str = Header(default="Admin")):
+        if x_role not in ("operator", "Admin"):
+            raise HTTPException(status_code=403, detail="Only Admin can dispatch autonomous drone missions.")
+        cfg = get_basin_config(req.lake_id)
+        active_mission.update({
+            "lake_id": req.lake_id,
+            "lat": cfg["lat"],
+            "lon": cfg["lon"],
+            "reason": req.reason,
+            "status": "EN_ROUTE_SIM",
+            "dispatched_at": time.time(),
+        })
+        sitl_step["mode"] = "AUTO_SURVEY"
+        await publish("mission", active_mission)
+        return {"label": "MOCK_DISPATCH", "station": cfg["station"], "mission": active_mission}
+
     @router.post("/drone/command")
     async def drone_command(req: DroneCmdIn, x_role: str = Header(default="operator")):
         if x_role not in ("operator", "Admin"):
@@ -197,17 +226,20 @@ def build_v1_router() -> APIRouter:
         return ack
 
     @router.post("/sitl/step")
-    async def sitl_tick():
+    async def sitl_tick(lake_id: str = None):
         sitl_step["i"] += 1
         i = sitl_step["i"]
+        lid = lake_id or active_mission["lake_id"]
+        cfg = get_basin_config(lid)
         frame = {
             "label": "MOCK_SITL",
+            "lake_id": lid,
             "seq": i,
             "mode": sitl_step["mode"],
-            "lat": round(27.858 + 0.001 * math.sin(i * 0.1), 6),
-            "lon": round(86.588 + 0.001 * math.cos(i * 0.1), 6),
+            "lat": round(cfg["lat"] + 0.001 * math.sin(i * 0.1), 6),
+            "lon": round(cfg["lon"] + 0.001 * math.cos(i * 0.1), 6),
             "agl_m": round(30.0 + 2.0 * math.sin(i * 0.2), 2),
-            "battery_v": round(max(21.0, 25.2 - i * 0.005), 2),
+            "battery_v": round(max(44.4, 49.6 - i * 0.01), 2),
             "rssi_dbm": -68 + (i % 5),
         }
         telemetry_ring.push(frame)

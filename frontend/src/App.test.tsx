@@ -52,7 +52,7 @@ describe("GlacioHawk Full Stitch UI", () => {
     expect(screen.getByText("Satellite Change Detection & Gap Check")).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByRole("button", { name: "Drone" })[0]);
-    expect(screen.getByText("Hawk-02 Telemetry & Feed")).toBeInTheDocument();
+    expect(screen.getByText(/Hawk-02 Telemetry & Feed/)).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByRole("button", { name: /Alerts/ })[0]);
     expect(screen.getByText(/UNKNOWN \(FAULT\)/)).toBeInTheDocument();

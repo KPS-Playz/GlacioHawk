@@ -56,6 +56,16 @@ def test_v1_endpoints_sitl_lora_and_specs():
     assert client.post("/api/v1/drone/command", json={"command": "RTL"}, headers={"X-Role": "villager"}).status_code == 403
     assert client.post("/api/v1/drone/command", json={"command": "RTL"}, headers={"X-Role": "operator"}).status_code == 200
 
+    # Charging station & 1-click autonomous dispatch per lake
+    st = client.get("/api/v1/drone/station?lake_id=South_Lhonak").json()
+    assert st["station"]["name"] == "Lhonak Safe Terrace Pad"
+    assert client.post("/api/v1/drone/dispatch", json={"lake_id": "South_Lhonak", "reason": "Test"}, headers={"X-Role": "Service"}).status_code == 403
+    disp = client.post("/api/v1/drone/dispatch", json={"lake_id": "South_Lhonak", "reason": "Anomaly"}, headers={"X-Role": "Admin"}).json()
+    assert disp["mission"]["lake_id"] == "South_Lhonak"
+    sitl_sikkim = client.post("/api/v1/sitl/step?lake_id=South_Lhonak").json()
+    assert sitl_sikkim["frame"]["lake_id"] == "South_Lhonak"
+    assert sitl_sikkim["frame"]["battery_v"] > 44.0
+
 
 def test_ttl_cache_and_route_rate_limiter():
     from backend.cache_and_limit import RouteRateLimiter, TTLCache

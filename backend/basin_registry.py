@@ -8,6 +8,7 @@ BASIN_CONFIGS: Dict[str, Dict[str, Any]] = {
         "lon": 86.588,
         "elev_m": 4855,
         "basin": "Dudh Koshi (Nepal)",
+        "station": {"name": "Thame Ridge Pad", "lat": 27.835, "lon": 86.602, "elev_m": 4420, "dist_km": 2.9, "power_mode": "Solar PV 600W + LiFePO4 + Micro-Hydro Tie", "line_clearance_m": 65, "shelter_temp_c": 18.0, "soc_pct": 94},
         "edges": [
             ("Thame_Tarn", "Thame_Village"),
             ("Thame_Village", "Namche_Confluence"),
@@ -28,6 +29,7 @@ BASIN_CONFIGS: Dict[str, Dict[str, Any]] = {
         "lon": 86.476,
         "elev_m": 4580,
         "basin": "Rolwaling / Tama Koshi (Nepal)",
+        "station": {"name": "Na Gaon Upper Ridge Pad", "lat": 27.868, "lon": 86.448, "elev_m": 4240, "dist_km": 2.8, "power_mode": "Off-Grid Solar PV 600W + Heated LiFePO4", "line_clearance_m": None, "shelter_temp_c": 17.5, "soc_pct": 91},
         "edges": [
             ("Tsho_Rolpa", "Na_Gaon"),
             ("Na_Gaon", "Beding"),
@@ -48,6 +50,7 @@ BASIN_CONFIGS: Dict[str, Dict[str, Any]] = {
         "lon": 86.929,
         "elev_m": 5004,
         "basin": "Imja Khola / Dudh Koshi (Nepal)",
+        "station": {"name": "Chhukung N Ridge Pad", "lat": 27.902, "lon": 86.885, "elev_m": 4780, "dist_km": 4.3, "power_mode": "Off-Grid Solar PV 600W + Heated LiFePO4", "line_clearance_m": None, "shelter_temp_c": 16.5, "soc_pct": 89},
         "edges": [
             ("Imja_Tsho", "Chhukung"),
             ("Chhukung", "Dingboche"),
@@ -68,6 +71,7 @@ BASIN_CONFIGS: Dict[str, Dict[str, Any]] = {
         "lon": 88.194,
         "elev_m": 5200,
         "basin": "Teesta Basin (Sikkim, India)",
+        "station": {"name": "Lhonak Safe Terrace Pad", "lat": 27.895, "lon": 88.225, "elev_m": 4820, "dist_km": 3.6, "power_mode": "Off-Grid Solar PV 600W + Heated LiFePO4", "line_clearance_m": None, "shelter_temp_c": 16.0, "soc_pct": 92},
         "edges": [
             ("South_Lhonak", "Lhonak_Valley"),
             ("Lhonak_Valley", "Chungthang_Dam"),

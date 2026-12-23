@@ -12,9 +12,11 @@ interface StacView {
 interface Props {
   activeLake?: string;
   onSelectLake?: (lakeId: string) => void;
+  onDispatchDrone?: (lakeId: string) => void;
+  isAdmin?: boolean;
 }
 
-export function LakesPage({ activeLake, onSelectLake }: Props) {
+export function LakesPage({ activeLake, onSelectLake, onDispatchDrone, isAdmin }: Props) {
   const [lakes, setLakes] = useState<LakeRegistryItem[]>([]);
   const [stac, setStac] = useState<StacView | null>(null);
   const [stacCache, setStacCache] = useState<Record<string, StacView>>({});
@@ -94,13 +96,23 @@ export function LakesPage({ activeLake, onSelectLake }: Props) {
                 </div>
               </div>
 
-              <button
-                disabled={loadingLake === l.lake_id}
-                onClick={() => checkStac(l)}
-                className="w-full py-1.5 rounded-lg bg-[#003C5B] text-white text-xs font-semibold hover:bg-[#12547A] disabled:opacity-60"
-              >
-                {loadingLake === l.lake_id ? "Loading S1/S2..." : stacCache[l.lake_id] ? "Show Cached S1 / S2 Pass" : "Inspect Latest S1 / S2 Pass"}
-              </button>
+              <div className="flex gap-2">
+                <button
+                  disabled={loadingLake === l.lake_id}
+                  onClick={(e) => { e.stopPropagation(); checkStac(l); }}
+                  className="flex-1 py-1.5 rounded-lg bg-[#003C5B] text-white text-xs font-semibold hover:bg-[#12547A] disabled:opacity-60"
+                >
+                  {loadingLake === l.lake_id ? "Loading S1/S2..." : stacCache[l.lake_id] ? "Show Cached S1 / S2" : "Inspect Latest S1 / S2"}
+                </button>
+                {isAdmin && onDispatchDrone && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); onDispatchDrone(l.lake_id); }}
+                    className="px-3 py-1.5 rounded-lg bg-[#9A5B00] text-white text-xs font-semibold hover:bg-[#663C00]"
+                  >
+                    Send Drone
+                  </button>
+                )}
+              </div>
             </div>
           );
         })}

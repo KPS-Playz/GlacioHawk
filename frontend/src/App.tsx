@@ -96,6 +96,12 @@ export function App() {
     setTargetVillage("ALL");
   };
 
+  const dispatchToLake = async (lid: string) => {
+    selectLake(lid);
+    await runAction(() => api.dispatchDrone(lid, `Admin survey dispatch to ${lid}`, role));
+    setTab("Drone");
+  };
+
   const targetList = targetVillage === "ALL" ? [] : [targetVillage];
 
   return (
@@ -166,10 +172,10 @@ export function App() {
           )}
 
           {overview && role !== "User" && tab === "Overview" && (
-            <OverviewPage overview={overview} climate={climate} alerts={alerts} busy={busy} onAction={runAction} isAdmin={role === "Admin"} demoMode={demoMode} liveDs={liveDs} onSelectLake={selectLake} />
+            <OverviewPage overview={overview} climate={climate} alerts={alerts} busy={busy} onAction={runAction} isAdmin={role === "Admin"} demoMode={demoMode} liveDs={liveDs} onSelectLake={selectLake} onDispatchDrone={dispatchToLake} />
           )}
           {overview && role !== "User" && tab === "Lakes" && (
-            <LakesPage activeLake={activeLake} onSelectLake={selectLake} />
+            <LakesPage activeLake={activeLake} onSelectLake={selectLake} onDispatchDrone={dispatchToLake} isAdmin={role === "Admin"} />
           )}
           {overview && role !== "User" && tab === "Drone" && (
             <DronePage

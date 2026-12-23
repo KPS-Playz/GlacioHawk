@@ -23,11 +23,12 @@ interface Props {
   demoMode: boolean;
   liveDs?: LiveDs | null;
   onSelectLake?: (lakeId: string) => void;
+  onDispatchDrone?: (lakeId: string) => void;
 }
 
 const DEMO_PRECIP = [0.4, 0.8, 1.5, 3.2, 4.8, 2.9, 1.6, 0.7];
 
-export function OverviewPage({ overview, climate, alerts, busy, onAction, isAdmin, demoMode, liveDs, onSelectLake }: Props) {
+export function OverviewPage({ overview, climate, alerts, busy, onAction, isAdmin, demoMode, liveDs, onSelectLake, onDispatchDrone }: Props) {
   const [allLakes, setAllLakes] = useState<LakeRegistryItem[]>([]);
   const gloLake = allLakes.find((i) => i.lake_id === overview.lake_id) ?? allLakes[0] ?? null;
 
@@ -317,6 +318,15 @@ export function OverviewPage({ overview, climate, alerts, busy, onAction, isAdmi
                   <div className="font-mono-tabular text-[11px]">
                     {lk.area_km2 != null ? `${lk.area_km2} km² (${lk.expansion_rate_pct_yr ?? 0}%/yr)` : "Area: UNKNOWN"}
                   </div>
+                  {isAdmin && onDispatchDrone && (
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); onDispatchDrone(lk.lake_id); }}
+                      className="w-full mt-1 py-1 rounded bg-[#003C5B] text-white text-[11px] font-semibold hover:bg-[#12547A]"
+                    >
+                      Send Drone to Survey
+                    </button>
+                  )}
                 </div>
               );
             })}

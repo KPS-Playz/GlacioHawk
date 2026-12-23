@@ -19,7 +19,12 @@ export function DronePage({ role, lakeId = "Thame_Tarn", lat = 27.858, lon = 86.
   const [sitlFrame, setSitlFrame] = useState<SitlFrame | null>(null);
   const [history, setHistory] = useState<SitlFrame[]>([]);
   const [streaming, setStreaming] = useState(false);
+  const [stationInfo, setStationInfo] = useState<Awaited<ReturnType<typeof api.getDroneStation>> | null>(null);
   const ringRef = useRef(new RingBuffer<SitlFrame>(30));
+
+  useEffect(() => {
+    api.getDroneStation(lakeId).then(setStationInfo).catch(() => setStationInfo(null));
+  }, [lakeId]);
 
   const sendCmd = async (cmd: "ARM" | "RTL" | "HOLD" | "START_SURVEY") => {
     try {
@@ -31,7 +36,7 @@ export function DronePage({ role, lakeId = "Thame_Tarn", lat = 27.858, lon = 86.
   };
 
   const runSitl = async () => {
-    const res = await api.stepSitl();
+    const res = await api.stepSitl(lakeId);
     ringRef.current.push(res.frame);
     setSitlFrame(res.frame);
     setHistory(ringRef.current.toArray());
@@ -55,7 +60,7 @@ export function DronePage({ role, lakeId = "Thame_Tarn", lat = 27.858, lon = 86.
         <div className="lg:col-span-2 bg-white rounded-xl border border-[#C1C7CF]/70 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <h3 className="font-display font-semibold text-base">Hawk-02 Telemetry & Feed</h3>
+              <h3 className="font-display font-semibold text-base">Hawk-02 Telemetry & Feed ({lakeId})</h3>
               <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${sitlFrame ? "bg-[#FEF3C7] text-[#663C00]" : "bg-[#E7E8EC] text-[#2B3137]"}`}>
                 {sitlFrame ? sitlFrame.label : "UNKNOWN (No UAV Connected)"}
               </span>
@@ -131,6 +136,19 @@ export function DronePage({ role, lakeId = "Thame_Tarn", lat = 27.858, lon = 86.
             <div><strong>Target TWR:</strong> 3.50:1 (SL) • <span className="text-[#9A5B00]">2.00:1 @ 5,200m (22 min cold)</span></div>
             <div><strong>Avionics:</strong> Pixhawk 6C + Jetson Orin NX 16GB + SIYI A8 Mini + MK15</div>
           </div>
+          {stationInfo && (
+            <div className="p-2.5 rounded-lg bg-[#EBF4FB] text-[11px] space-y-0.5 border border-[#003C5B]/25">
+              <div className="flex items-center justify-between font-semibold text-[#003C5B]">
+                <span>Charging Pad: {stationInfo.station.name}</span>
+                <span className="font-mono-tabular text-[10px]">{stationInfo.label}</span>
+              </div>
+              <div>{stationInfo.station.power_mode} • SOC {stationInfo.station.soc_pct}% • Shelter {stationInfo.station.shelter_temp_c}°C</div>
+              <div className="text-[#41474E]">
+                {stationInfo.station.dist_km} km from {lakeId} • {stationInfo.station.elev_m} m
+                {stationInfo.station.line_clearance_m ? ` • Power-line buffer ${stationInfo.station.line_clearance_m} m` : " • Off-grid (no overhead lines)"}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
