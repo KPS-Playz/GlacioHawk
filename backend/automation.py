@@ -17,15 +17,28 @@ from src.pipeline.change_detection import LakeChangeDetector, LakeObservation
 
 
 def fetch_recent_weather(lat: float = 27.858, lon: float = 86.588) -> dict:
-    """Fetch current Nepal climate + past 7 days daily max temp & rain from Open-Meteo."""
+    """Fetch current Nepal climate + 48h hourly forecast + past 7 days daily from Open-Meteo."""
     url = (
         f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}"
         "&current=temperature_2m,precipitation,wind_speed_10m"
-        "&daily=temperature_2m_max,precipitation_sum&past_days=7&forecast_days=1"
+        "&hourly=temperature_2m,precipitation"
+        "&daily=temperature_2m_max,precipitation_sum&past_days=7&forecast_days=2"
         "&timezone=Asia/Kathmandu"
     )
     with urllib.request.urlopen(url, timeout=15) as resp:
         return json.loads(resp.read().decode("utf-8"))
+
+
+def fetch_glofas_discharge(lat: float = 27.805, lon: float = 86.710) -> Optional[float]:
+    """Fetch daily modeled river_discharge (m3/s) from Open-Meteo GloFAS Flood API."""
+    url = (
+        f"https://flood-api.open-meteo.com/v1/flood?latitude={lat}&longitude={lon}"
+        "&daily=river_discharge&past_days=1&forecast_days=1"
+    )
+    with urllib.request.urlopen(url, timeout=10) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    vals = [v for v in data.get("daily", {}).get("river_discharge", []) if v is not None]
+    return round(float(vals[-1]), 2) if vals else None
 
 
 class SatelliteAutomationWorker:
@@ -72,9 +85,21 @@ class SatelliteAutomationWorker:
             current_precip = current.get("precipitation")
             current_wind = current.get("wind_speed_10m")
             observed_at = current.get("time")
+            hourly = w.get("hourly", {})
+            forecast_48h = {
+                "times": hourly.get("time", [])[-48:],
+                "temp_c": hourly.get("temperature_2m", [])[-48:],
+                "precip_mm": hourly.get("precipitation", [])[-48:],
+            }
         except Exception as exc:
             weather_error = str(exc)
             current_temp = current_precip = current_wind = observed_at = None
+            forecast_48h = None
+
+        try:
+            glofas_m3s = fetch_glofas_discharge()
+        except Exception:
+            glofas_m3s = None
 
         # Evaluate satellite observation; missing pass -> explicit UNKNOWN (never safe)
         if satellite_obs is None:
@@ -110,6 +135,8 @@ class SatelliteAutomationWorker:
             "current_wind_kmh": current_wind,
             "rain_7d_mm": rain_7d,
             "tmax_c": tmax_latest,
+            "glofas_discharge_m3s": glofas_m3s,
+            "forecast_48h": forecast_48h,
             "weather_anomaly": weather_anomaly,
             "weather_error": weather_error,
             "satellite": sat_res,

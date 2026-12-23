@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 430" width="1100" height="430" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1100" height="430" fill="#F8F9FD" rx="12"/>
+  <rect x="20" y="16" width="1060" height="50" fill="#003C5B" rx="8"/>
+  <text x="40" y="47" fill="#FFFFFF" font-size="18" font-weight="700">GlacioHawk Architecture — Research &amp; Prototype System (4-Tier Layered Defense)</text>
+
+  <rect x="35" y="88" width="238" height="175" rx="12" fill="#E6F4EA" stroke="#146C2E" stroke-width="2.5"/>
+  <text x="50" y="114" fill="#0D471E" font-size="14" font-weight="700">Tier 1: Satellite &amp; Weather</text>
+  <text x="50" y="140" fill="#191C1F" font-size="12">• Open-Meteo + GloFAS</text>
+  <text x="50" y="160" fill="#191C1F" font-size="12">• GLO S1 (Zenodo 17802333)</text>
+  <text x="50" y="180" fill="#191C1F" font-size="12">• Element84 S1/S2 STAC</text>
+  <text x="50" y="200" fill="#191C1F" font-size="12">• U-Net (0.4934 Test IoU)</text>
+  <text x="50" y="232" fill="#0D471E" font-size="12" font-weight="700">→ Raises WATCH</text>
+
+  <rect x="297" y="88" width="238" height="175" rx="12" fill="#FEF3C7" stroke="#9A5B00" stroke-width="2.5"/>
+  <text x="312" y="114" fill="#663C00" font-size="14" font-weight="700">Tier 2: UAV Verification</text>
+  <text x="312" y="140" fill="#191C1F" font-size="12">• 750 mm Carbon X-Quad</text>
+  <text x="312" y="160" fill="#191C1F" font-size="12">• Livox Mid-360 3D LiDAR</text>
+  <text x="312" y="180" fill="#191C1F" font-size="12">• Copernicus DEM 3D Grid</text>
+  <text x="312" y="200" fill="#191C1F" font-size="12">• RFD868x (865–867 MHz)</text>
+  <text x="312" y="232" fill="#663C00" font-size="12" font-weight="700">→ Admin confirms WARNING</text>
+
+  <rect x="559" y="88" width="238" height="175" rx="12" fill="#FEE2E2" stroke="#B31B1B" stroke-width="2.5"/>
+  <text x="574" y="114" fill="#7F1D1D" font-size="14" font-weight="700">Tier 3: Ground Sensors</text>
+  <text x="574" y="140" fill="#191C1F" font-size="12">• Lake &amp; River Level Gauges</text>
+  <text x="574" y="160" fill="#191C1F" font-size="12">• Moraine Tilt / Vibration</text>
+  <text x="574" y="180" fill="#191C1F" font-size="12">• Alert State Machine (FSM)</text>
+  <text x="574" y="200" fill="#191C1F" font-size="12">• Link Loss → UNKNOWN</text>
+  <text x="574" y="232" fill="#7F1D1D" font-size="12" font-weight="700">→ Auto EVACUATE Siren</text>
+
+  <rect x="821" y="88" width="244" height="175" rx="12" fill="#CEE2F6" stroke="#003C5B" stroke-width="2.5"/>
+  <text x="836" y="114" fill="#003C5B" font-size="14" font-weight="700">Tier 4: Village &amp; Web App</text>
+  <text x="836" y="140" fill="#191C1F" font-size="12">• ESP32-S3 + LoRa IN865</text>
+  <text x="836" y="160" fill="#191C1F" font-size="12">• 120 dB Siren (Wokwi)</text>
+  <text x="836" y="180" fill="#191C1F" font-size="12">• FastAPI + React 19 UI</text>
+  <text x="836" y="200" fill="#191C1F" font-size="12">• 1 Hz Python DS Engine</text>
+  <text x="836" y="232" fill="#003C5B" font-size="12" font-weight="700">→ Admin / Service / User</text>
+
+  <line x1="273" y1="175" x2="297" y2="175" stroke="#003C5B" stroke-width="3"/>
+  <line x1="535" y1="175" x2="559" y2="175" stroke="#003C5B" stroke-width="3"/>
+  <line x1="797" y1="175" x2="821" y2="175" stroke="#003C5B" stroke-width="3"/>
+
+  <rect x="35" y="285" width="1030" height="122" rx="12" fill="#FFFFFF" stroke="#C1C7CF" stroke-width="2"/>
+  <text x="55" y="315" fill="#003C5B" font-size="15" font-weight="700">Real-Time Python 1 Hz Data-Science &amp; Safety Layer (backend/realtime_ds.py + backend/cache_and_limit.py)</text>
+  <text x="55" y="345" fill="#191C1F" font-size="13">• RingBuffer (O(1)) + EWMA + Z-Score Anomaly Detection + Positive Degree-Day (PDD) Melt + PriorityQueue Basin Risk Rank</text>
+  <text x="55" y="372" fill="#41474E" font-size="13">• TTL Cache (Open-Meteo 30s, STAC 300s, DEM/GLO 3600s) + Token-Bucket Rate Limiter + Strict UNKNOWN on Missing Hardware</text>
+</svg>

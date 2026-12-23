@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, type AuditEntry, type ClimateSnapshot, type FieldReport, type OverviewData, type Role } from "./api";
+import { api, type AuditEntry, type ClimateSnapshot, type FieldReport, type OverviewData, type Role, type V1AlertItem } from "./api";
 import { HoldEmergencyButton } from "./components/HoldEmergencyButton";
 import { Sidebar, type NavTab } from "./components/Sidebar";
 import { StatusBanner } from "./components/StatusBanner";
@@ -18,22 +18,30 @@ export function App() {
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [reports, setReports] = useState<FieldReport[]>([]);
   const [climate, setClimate] = useState<ClimateSnapshot | null>(null);
+  const [alerts, setAlerts] = useState<V1AlertItem[]>([]);
   const [wsLive, setWsLive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [demoMode, setDemoMode] = useState(false);
+  const [activeLake, setActiveLake] = useState("Thame_Tarn");
+  const [liveDs, setLiveDs] = useState<Awaited<ReturnType<typeof api.getLiveAnalytics>> | null>(null);
 
   const loadAll = useCallback(async () => {
     try {
-      const [ov, au, rp, cl] = await Promise.all([
+      const [ov, au, rp, cl, al, ds] = await Promise.all([
         api.getOverview(),
         api.getAudit(),
         api.getReports(),
         api.getAutomationStatus(),
+        api.getV1Alerts(),
+        api.getLiveAnalytics().catch(() => null),
       ]);
       setOverview(ov);
       setAudit(au.audit);
       setReports(rp.reports);
       setClimate(cl.last_run);
+      setAlerts(al.items);
+      if (ds) setLiveDs(ds);
       setError(null);
     } catch {
       setError("Backend unreachable — sensor/system state UNKNOWN.");
@@ -48,7 +56,16 @@ export function App() {
       ws = new WebSocket(`${proto}://${window.location.host}/ws/telemetry`);
       ws.onopen = () => setWsLive(true);
       ws.onclose = () => setWsLive(false);
-      ws.onmessage = () => loadAll();
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg?.event === "ds_1hz" && msg.data) {
+            setLiveDs(msg.data);
+            return;
+          }
+        } catch { /* ignore */ }
+        loadAll();
+      };
     } catch {
       setWsLive(false);
     }
@@ -61,10 +78,13 @@ export function App() {
   };
 
   const runAction = async (fn: () => Promise<unknown>) => {
+    if (busy) return;
     setBusy(true);
     try {
       await fn();
       await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Action failed or rate-limited.");
     } finally {
       setBusy(false);
     }
@@ -74,15 +94,15 @@ export function App() {
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[#F8F9FD] text-[#191C1F]">
-      <Sidebar role={role} onRoleChange={handleRoleChange} tab={tab} onTabChange={setTab} wsLive={wsLive} openAlertsCount={2} />
+      <Sidebar role={role} onRoleChange={handleRoleChange} tab={tab} onTabChange={setTab} wsLive={wsLive} openAlertsCount={alerts.length} />
 
       <div className="flex-1 flex flex-col min-w-0">
         {role !== "User" && overview && (
           <header className="bg-white border-b border-[#C1C7CF]/60 px-6 py-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <h1 className="font-display text-xl font-bold text-[#191C1F]">{tab}</h1>
-              <span className="font-mono-tabular text-[11px] px-2 py-0.5 rounded bg-[#EDEEF1] text-[#41474E]">
-                {role === "Service" ? "BACKUP OPERATOR" : "DEMO & REAL"}
+              <span className={`font-mono-tabular text-[11px] px-2 py-0.5 rounded ${role === "Service" ? "bg-[#EDEEF1] text-[#41474E]" : demoMode ? "bg-[#FEF3C7] text-[#663C00]" : "bg-[#E6F4EA] text-[#0D471E]"}`}>
+                {role === "Service" ? "BACKUP OPERATOR" : demoMode ? "DEMO + REAL" : "REAL DATA ONLY"}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -97,34 +117,61 @@ export function App() {
                   <option key={n.node_id} value={n.node_id}>{n.node_id}</option>
                 ))}
               </select>
-              {role === "Admin" && (
+              {(role === "Admin" || role === "Service") && (
                 <HoldEmergencyButton
                   disabled={busy}
-                  onTrigger={() => runAction(() => api.manualEvacuate("admin-1", targetList))}
+                  onTrigger={() => runAction(() => api.manualEvacuate(role.toLowerCase(), targetList, role))}
                 />
+              )}
+              {overview.state === "EVACUATE" && role === "Admin" && (
+                <button
+                  disabled={busy}
+                  onClick={() => runAction(() => api.cancelAlert("admin-1", role))}
+                  className="px-3 py-2 rounded-lg bg-[#146C2E] text-white text-xs font-semibold hover:bg-[#0D471E]"
+                >
+                  Cancel Active Alert
+                </button>
               )}
             </div>
           </header>
         )}
 
-        <main className="flex-1 p-4 sm:p-6 space-y-5 max-w-6xl w-full mx-auto">
-          {error && <StatusBanner state="UNKNOWN" lakeId="Thame_Tarn" />}
-          {overview && <StatusBanner state={overview.state} lakeId={overview.lake_id} />}
+        <main className="flex-1 p-4 sm:p-6 pb-20 md:pb-6 space-y-5 max-w-6xl w-full mx-auto">
+          {error && <StatusBanner state="UNKNOWN" lakeId={activeLake} />}
+          {overview && <StatusBanner state={overview.state} lakeId={tab === "Lakes" ? activeLake : overview.lake_id} targetVillage={targetVillage} />}
 
           {overview && role !== "User" && tab === "Overview" && (
-            <OverviewPage overview={overview} climate={climate} busy={busy} onAction={runAction} isAdmin={role === "Admin"} />
+            <OverviewPage overview={overview} climate={climate} alerts={alerts} busy={busy} onAction={runAction} isAdmin={role === "Admin"} demoMode={demoMode} liveDs={liveDs} />
           )}
-          {overview && role !== "User" && tab === "Lakes" && <LakesPage />}
-          {overview && role !== "User" && tab === "Drone" && <DronePage />}
+          {overview && role !== "User" && tab === "Lakes" && (
+            <LakesPage activeLake={activeLake} onSelectLake={setActiveLake} />
+          )}
+          {overview && role !== "User" && tab === "Drone" && <DronePage role={role} />}
           {overview && role !== "User" && tab === "Alerts" && (
             <AlertsPage overview={overview} audit={audit} onAction={runAction} isAdmin={role === "Admin"} />
           )}
-          {overview && role === "Admin" && tab === "Settings" && <SettingsPage overview={overview} onAction={runAction} />}
+          {overview && role === "Admin" && tab === "Settings" && (
+            <SettingsPage overview={overview} onAction={runAction} demoMode={demoMode} onToggleDemo={setDemoMode} />
+          )}
 
           {overview && role === "User" && (
             <UserPortal overview={overview} reports={reports} climate={climate} onRefresh={loadAll} />
           )}
         </main>
+
+        {overview && role !== "User" && (
+          <nav aria-label="Mobile Navigation" className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-[#C1C7CF] flex justify-around py-2 z-20">
+            {(["Overview", "Lakes", "Drone", "Alerts", ...(role === "Admin" ? ["Settings" as NavTab] : [])] as NavTab[]).map((t) => (
+              <button
+                key={t}
+                onClick={() => setTab(t)}
+                className={`px-2 py-1 rounded text-xs font-semibold ${tab === t ? "text-[#003C5B] bg-[#D0E4FF]/50" : "text-[#41474E]"}`}
+              >
+                {t}
+              </button>
+            ))}
+          </nav>
+        )}
       </div>
     </div>
   );

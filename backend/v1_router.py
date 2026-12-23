@@ -9,6 +9,8 @@ from pydantic import BaseModel, Field
 from backend.ds_primitives import (
     AlertPriorityQueue, EWMAFilter, HysteresisFSM, RingBuffer, TokenBucketRateLimiter,
 )
+from backend.cache_and_limit import RouteRateLimiter, TTLCache
+from backend.glo_loader import load_glo_lake_records
 
 HARDWARE_SPECS = {
     "airframe": "750 mm Carbon X-Quad",
@@ -77,16 +79,66 @@ def build_v1_router() -> APIRouter:
     def drone_specs():
         return HARDWARE_SPECS
 
+    api_cache = TTLCache(max_entries=128)
+    stac_limiter = RouteRateLimiter(capacity=6, refill_per_sec=0.2)
+
     @router.get("/lakes")
     def list_lakes():
-        return {
-            "label": "DEMO_REGISTRY",
-            "items": [
-                {"lake_id": "Thame_Tarn", "lat": 27.858, "lon": 86.588, "delta_area_pct": 4.2, "severity": "AMBER"},
-                {"lake_id": "Tsho_Rolpa", "lat": 27.861, "lon": 86.476, "delta_area_pct": 2.1, "severity": "GREEN"},
-                {"lake_id": "Imja_Tsho", "lat": 27.899, "lon": 86.929, "delta_area_pct": 1.4, "severity": "GREEN"},
-            ],
-        }
+        cached = api_cache.get("glo_lakes")
+        if cached is not None:
+            return cached
+        res = {"label": "GLACIAL_LAKE_OBSERVATORY", "items": load_glo_lake_records()}
+        return api_cache.set("glo_lakes", res, ttl_sec=3600)
+
+    @router.get("/terrain/dem-grid")
+    def terrain_dem_grid(lat: float = 27.858, lon: float = 86.588):
+        key = f"dem:{round(lat, 3)}:{round(lon, 3)}"
+        cached = api_cache.get(key)
+        if cached is not None:
+            return cached
+        import json as _json, urllib.request as _req
+        n = 10
+        lats, lons = [], []
+        for r in range(n):
+            for c in range(n):
+                lats.append(round(lat + (r - 4.5) * 0.0025, 5))
+                lons.append(round(lon + (c - 4.5) * 0.0025, 5))
+        url = f"https://api.open-meteo.com/v1/elevation?latitude={','.join(map(str, lats))}&longitude={','.join(map(str, lons))}"
+        try:
+            with _req.urlopen(url, timeout=15) as resp:
+                elevs = _json.loads(resp.read().decode()).get("elevation", [])
+            grid = [elevs[i * n : (i + 1) * n] for i in range(n)]
+            res = {"label": "REAL_COPERNICUS_DEM", "center": [lat, lon], "size": n, "grid": grid, "min_m": min(elevs), "max_m": max(elevs)}
+            return api_cache.set(key, res, ttl_sec=3600)
+        except Exception as exc:
+            return {"label": "UNKNOWN", "error": str(exc), "size": 0, "grid": []}
+
+    @router.post("/lakes/{lake_id}/stac")
+    def lake_stac_latest(lake_id: str, lat: float = 27.858, lon: float = 86.588):
+        key = f"stac:{lake_id}"
+        cached = api_cache.get(key)
+        if cached is not None:
+            return {**cached, "cached": True}
+        if not stac_limiter.allow(lake_id):
+            raise HTTPException(status_code=429, detail="Rate limit exceeded for STAC lookup; wait a few seconds.")
+        import json as _json, urllib.request as _req
+        results = {}
+        for col in ("sentinel-2-l2a", "sentinel-1-grd"):
+            body = {"collections": [col], "bbox": [lon - 0.04, lat - 0.04, lon + 0.04, lat + 0.04], "limit": 1}
+            try:
+                r = _req.Request("https://earth-search.aws.element84.com/v1/search", data=_json.dumps(body).encode(), headers={"Content-Type": "application/json", "User-Agent": "GlacioHawk/0.1"}, method="POST")
+                with _req.urlopen(r, timeout=15) as resp:
+                    feats = _json.loads(resp.read().decode()).get("features", [])
+                if feats:
+                    p = feats[0].get("properties", {})
+                    cc = p.get("eo:cloud_cover")
+                    results[col] = {"id": feats[0].get("id"), "datetime": p.get("datetime"), "cloud_cover": cc, "status": "UNKNOWN" if (cc is not None and cc > 30) else "AVAILABLE_UNPROCESSED"}
+                else:
+                    results[col] = {"status": "UNKNOWN"}
+            except Exception as exc:
+                results[col] = {"status": "UNKNOWN", "error": str(exc)}
+        res = {"lake_id": lake_id, "data_label": "REAL_STAC", "acquisitions": results}
+        return api_cache.set(key, res, ttl_sec=300)
 
     @router.get("/alerts")
     def list_alerts(limit: int = 20):
@@ -118,7 +170,7 @@ def build_v1_router() -> APIRouter:
         state = fsm.step(score)
         res = {"lake_id": req.lake_id, "risk_score": round(score, 3), "fsm_state": state, "smoothed_da": round(smoothed_da, 2)}
         if state in ("AMBER", "RED"):
-            alert_pq.push({"lake_id": req.lake_id, "severity": state, "confidence": round(score, 3), "arrival_min": 13.2})
+            alert_pq.push({"lake_id": req.lake_id, "severity": state, "confidence": round(score, 3), "arrival_min": 13.2, "arrival_label": "SIMULATED"})
         await publish("fusion", res)
         return res
 
@@ -126,10 +178,11 @@ def build_v1_router() -> APIRouter:
     async def dispatch_lora(req: LoraDispatchIn):
         payload = {
             "label": "SIMULATED_LORA_868MHZ",
+            "simulated": True,
             "band": "IN865-867 MHz",
             "erp_dbm": req.erp_dbm,
             "severity": req.severity,
-            "acks": [{"node_id": nid, "ack": True, "latency_ms": 140} for nid in req.node_ids],
+            "acks": [{"node_id": nid, "ack": True, "simulated": True, "label": "SIMULATED", "latency_ms": 140} for nid in req.node_ids],
         }
         await publish("node_health", payload)
         return payload

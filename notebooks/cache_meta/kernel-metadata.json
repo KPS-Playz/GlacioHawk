@@ -1,5 +1,5 @@
 {
-  "id": "tgashwinyt/glaciohawk-glb-cache",
+  "id": "tgashwinyt/glaciohawk-glb-dataset-cache-cpu",
   "title": "GlacioHawk GLB Dataset Cache (CPU)",
   "code_file": "cache_glb_dataset.ipynb",
   "language": "python",

@@ -13,6 +13,8 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from src.pipeline.alert_state_machine import GlacioHawkAlertMachine, VillageNodeState
 from src.pipeline.change_detection import LakeChangeDetector, LakeObservation
 from backend.automation import SatelliteAutomationWorker
+from backend.cache_and_limit import RouteRateLimiter, TTLCache
+from backend.realtime_ds import RealTimeAnalyticsEngine
 from backend.schemas import (
     AckRequest, EvacuateRequest, FieldReportRequest, HeartbeatRequest,
     LakeEvalRequest, RoleType, SensorIngestRequest, ThresholdUpdateRequest,
@@ -52,6 +54,7 @@ def create_app(db_path: str = "data/glaciohawk.db") -> FastAPI:
         LakeObservation("Thame_Tarn", "2024-08-01", 8, "S1", 0.44, 88.0),
     ])
 
+    latest_gauges = {"lake_level_m": None, "river_level_m": None, "status": "UNKNOWN", "updated_at": None}
     heap = EscalationMinHeap()
     ws_clients: Set[WebSocket] = set()
 
@@ -84,6 +87,7 @@ def create_app(db_path: str = "data/glaciohawk.db") -> FastAPI:
             "warning_acknowledged_by": machine.warning_acknowledged_by,
             "thresholds": machine.config.__dict__,
             "basin_order": basin_dag.topological_order(),
+            "gauges": latest_gauges,
             "village_nodes": [vars(v) for v in machine.village_nodes.values()],
             "arrival_estimates": {
                 "label": "SIMULATION",
@@ -150,8 +154,8 @@ def create_app(db_path: str = "data/glaciohawk.db") -> FastAPI:
 
     @app.post("/api/alerts/evacuate")
     async def manual_evacuate(req: EvacuateRequest, x_role: RoleType = Header(default="Admin")):
-        if x_role != "Admin":
-            raise HTTPException(status_code=403, detail="Only Admin can trigger manual Hold-2s EVACUATE.")
+        if x_role not in ("Admin", "Service"):
+            raise HTTPException(status_code=403, detail="Only Admin or Service can trigger manual Hold-2s EVACUATE.")
         if not req.hold_confirmed:
             raise HTTPException(status_code=400, detail="Hold-2s confirmation required to prevent accidental trigger.")
         machine.state = "EVACUATE"
@@ -163,6 +167,20 @@ def create_app(db_path: str = "data/glaciohawk.db") -> FastAPI:
         _sync_audit(req.actor, x_role, "MANUAL_EVACUATE_HOLD_2S", f"targets={targets}")
         await _broadcast("siren", {"state": "EVACUATE", "targets": targets})
         return {"state": machine.state, "siren_active": True, "targets": targets}
+
+    @app.post("/api/alerts/cancel")
+    async def cancel_active_alert(req: AckRequest, x_role: RoleType = Header(default="Admin")):
+        if x_role != "Admin":
+            raise HTTPException(status_code=403, detail="Only Admin can cancel an active alert.")
+        machine.state = "NORMAL"
+        machine.siren_triggered = False
+        machine.warning_acknowledged_by = None
+        machine.escalated_to_authorities = False
+        for v in machine.village_nodes.values():
+            v.siren_active = False
+        _sync_audit(req.actor, x_role, "CANCEL_ACTIVE_ALERT", "Reset to NORMAL by Admin")
+        await _broadcast("alert_cancelled", {"state": "NORMAL"})
+        return {"state": machine.state, "siren_active": False}
 
     @app.post("/api/alerts/thresholds")
     def update_thresholds(req: ThresholdUpdateRequest, x_role: RoleType = Header(default="Admin")):
@@ -176,6 +194,10 @@ def create_app(db_path: str = "data/glaciohawk.db") -> FastAPI:
 
     @app.post("/api/sensors/ingest")
     async def ingest_sensors(req: SensorIngestRequest):
+        latest_gauges["lake_level_m"] = req.lake_level_rise_m
+        latest_gauges["river_level_m"] = req.river_level_rise_m
+        latest_gauges["updated_at"] = time.time()
+        latest_gauges["status"] = "UNKNOWN" if (req.lake_level_rise_m is None and req.river_level_rise_m is None) else "ONLINE"
         res = machine.ingest_ground_sensors(
             lake_level_rise_m=req.lake_level_rise_m,
             river_level_rise_m=req.river_level_rise_m,
@@ -224,8 +246,18 @@ def create_app(db_path: str = "data/glaciohawk.db") -> FastAPI:
         return {"audit": store.list_audit()}
 
     @app.get("/api/automation/status")
-    def automation_status():
+    def automation_status(auto_fetch: bool = True):
+        if auto_fetch and automation.last_run is None:
+            automation.run_once(satellite_obs=None)
         return {"last_run": automation.last_run}
+
+    auto_cache = TTLCache(max_entries=16)
+    auto_limiter = RouteRateLimiter(capacity=5, refill_per_sec=0.2)
+    ds_engine = RealTimeAnalyticsEngine()
+
+    @app.get("/api/v1/analytics/live")
+    def analytics_live():
+        return ds_engine.step(automation.last_run, latest_gauges)
 
     @app.post("/api/automation/run")
     async def automation_run(
@@ -248,7 +280,15 @@ def create_app(db_path: str = "data/glaciohawk.db") -> FastAPI:
             if area_km2 is not None or valid_coverage_pct > 0.0
             else None
         )
+        if obs is None:
+            cached = auto_cache.get("climate_latest")
+            if cached is not None:
+                return {**cached, "cached": True}
+        if not auto_limiter.allow(x_role):
+            raise HTTPException(status_code=429, detail="Rate limit exceeded; please wait a few seconds.")
         res = automation.run_once(satellite_obs=obs)
+        if obs is None:
+            auto_cache.set("climate_latest", res, ttl_sec=30)
         await _broadcast("automation_run", res)
         return res
 
@@ -259,7 +299,10 @@ def create_app(db_path: str = "data/glaciohawk.db") -> FastAPI:
         try:
             await ws.send_json({"event": "connected", "state": machine.state})
             while True:
-                await ws.receive_text()
+                try:
+                    await asyncio.wait_for(ws.receive_text(), timeout=1.0)
+                except asyncio.TimeoutError:
+                    await ws.send_json({"event": "ds_1hz", "data": ds_engine.step(automation.last_run, latest_gauges)})
         except WebSocketDisconnect:
             ws_clients.discard(ws)
 

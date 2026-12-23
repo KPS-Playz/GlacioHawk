@@ -55,3 +55,37 @@ def test_v1_endpoints_sitl_lora_and_specs():
     # Role guard on MAVLink command
     assert client.post("/api/v1/drone/command", json={"command": "RTL"}, headers={"X-Role": "villager"}).status_code == 403
     assert client.post("/api/v1/drone/command", json={"command": "RTL"}, headers={"X-Role": "operator"}).status_code == 200
+
+
+def test_ttl_cache_and_route_rate_limiter():
+    from backend.cache_and_limit import RouteRateLimiter, TTLCache
+
+    cache = TTLCache(max_entries=2)
+    cache.set("k1", {"ok": True}, ttl_sec=10)
+    assert cache.get("k1") == {"ok": True}
+    cache.set("k2", 2, ttl_sec=0.0)
+    assert cache.get("k2") is None
+
+    rl = RouteRateLimiter(capacity=2, refill_per_sec=0.0)
+    assert rl.allow("ip1") is True
+    assert rl.allow("ip1") is True
+    assert rl.allow("ip1") is False
+
+
+def test_realtime_ds_engine_and_endpoint():
+    from backend.realtime_ds import RealTimeAnalyticsEngine
+
+    eng = RealTimeAnalyticsEngine()
+    snap = eng.step(
+        {"current_temp_c": -2.5, "rain_7d_mm": 9.0, "glofas_discharge_m3s": 2.1, "forecast_48h": {"temp_c": [-1.0, 2.4, 4.8]}},
+        None,
+    )
+    assert snap["rate_hz"] == 1
+    assert snap["pdd_melt_index_48h"] == 0.3
+    assert snap["sensor_status"] == "UNKNOWN"
+    assert snap["data_label"] == "REAL_DS_1HZ"
+
+    client = TestClient(create_app())
+    r = client.get("/api/v1/analytics/live")
+    assert r.status_code == 200
+    assert r.json()["rate_hz"] == 1

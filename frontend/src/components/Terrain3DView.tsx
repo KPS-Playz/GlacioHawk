@@ -1,8 +1,14 @@
 import { useEffect, useRef, useState } from "react";
+import { api } from "../api";
 
 export function Terrain3DView() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [angle, setAngle] = useState(0.6);
+  const [dem, setDem] = useState<{ label: string; size: number; grid: number[][]; min_m?: number; max_m?: number } | null>(null);
+
+  useEffect(() => {
+    api.getDemGrid().then(setDem).catch(() => setDem({ label: "UNKNOWN", size: 0, grid: [] }));
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -12,29 +18,34 @@ export function Terrain3DView() {
     const w = canvas.width;
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = "#EDEEF1";
+    ctx.fillStyle = "#F3F3F7";
     ctx.fillRect(0, 0, w, h);
 
-    const rows = 18;
-    const cols = 18;
+    const grid = dem?.grid && dem.grid.length > 1 ? dem.grid : null;
+    if (!grid) {
+      ctx.fillStyle = "#585F66";
+      ctx.font = "12px Commissioner, sans-serif";
+      ctx.fillText("Loading real Copernicus DEM grid...", 20, h / 2);
+      return;
+    }
+
+    const rows = grid.length;
+    const cols = grid[0].length;
+    const minZ = dem?.min_m ?? 4500;
+    const spanZ = Math.max(10, (dem?.max_m ?? 5200) - minZ);
     const cosA = Math.cos(angle);
     const sinA = Math.sin(angle);
 
     const project = (gx: number, gy: number) => {
-      const nx = gx / cols - 0.5;
-      const ny = gy / rows - 0.5;
-      // Synthetic moraine dam + glacial lake basin profile (visual demo only)
-      const distLake = Math.hypot(nx + 0.15, ny);
-      const lakeBasin = distLake < 0.22 ? -0.18 : 0.0;
-      const moraineRidge = Math.exp(-((nx - 0.08) ** 2) / 0.01) * 0.22;
-      const z = 0.25 * Math.abs(ny) + moraineRidge + lakeBasin;
-
+      const nx = gx / (cols - 1) - 0.5;
+      const ny = gy / (rows - 1) - 0.5;
+      const zNorm = (grid[gy][gx] - minZ) / spanZ;
       const rx = nx * cosA - ny * sinA;
       const ry = nx * sinA + ny * cosA;
       return {
         x: w / 2 + rx * 280,
-        y: h * 0.62 + ry * 120 - z * 190,
-        isLake: distLake < 0.22,
+        y: h * 0.72 + ry * 110 - zNorm * 105,
+        zNorm,
       };
     };
 
@@ -43,8 +54,8 @@ export function Terrain3DView() {
         const p1 = project(c, r);
         const p2 = project(c + 1, r);
         const p3 = project(c, r + 1);
-        ctx.strokeStyle = p1.isLake ? "#003C5B" : "#4D6171";
-        ctx.lineWidth = p1.isLake ? 1.5 : 0.9;
+        ctx.strokeStyle = p1.zNorm < 0.25 ? "#003C5B" : "#4D6171";
+        ctx.lineWidth = p1.zNorm < 0.25 ? 1.8 : 1.1;
         ctx.beginPath();
         ctx.moveTo(p1.x, p1.y);
         ctx.lineTo(p2.x, p2.y);
@@ -53,14 +64,21 @@ export function Terrain3DView() {
         ctx.stroke();
       }
     }
-  }, [angle]);
+  }, [angle, dem]);
 
   return (
-    <div className="bg-white rounded-xl border border-[#E7E8EC] p-4 shadow-sm">
+    <div className="bg-white rounded-xl border border-[#C1C7CF]/70 p-4">
       <div className="flex items-center justify-between mb-2">
         <div>
-          <h3 className="font-semibold text-[#003C5B]">3D UAV Terrain & Moraine Dam Mesh</h3>
-          <p className="text-xs text-[#585F66]">DEMO_MESH • Drone cannot see inside dam; LiDAR does not give water depth.</p>
+          <div className="flex items-center gap-2">
+            <h3 className="font-display font-semibold text-[#003C5B]">3D Copernicus DEM Terrain (Thame Tarn)</h3>
+            <span className="text-[10px] font-mono-tabular px-2 py-0.5 rounded bg-[#E6F4EA] text-[#0D471E]">
+              {dem?.label || "LOADING"}
+            </span>
+          </div>
+          <p className="text-xs text-[#41474E]">
+            {dem?.min_m != null ? `Elevation ${dem.min_m}–${dem.max_m} m` : "Fetching elevation"} • Drone cannot see inside dam; LiDAR does not give water depth.
+          </p>
         </div>
         <input
           type="range"
@@ -73,7 +91,7 @@ export function Terrain3DView() {
           className="w-28 accent-[#003C5B]"
         />
       </div>
-      <canvas ref={canvasRef} width={480} height={220} className="w-full h-48 rounded-lg border border-[#E7E8EC]" />
+      <canvas ref={canvasRef} width={480} height={220} className="w-full h-48 rounded-lg border border-[#E1E2E6]" />
     </div>
   );
 }

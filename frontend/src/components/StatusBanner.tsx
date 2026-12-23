@@ -39,10 +39,11 @@ const STYLES: Record<AlertState, { bg: string; border: string; text: string; lab
   },
 };
 
-export function StatusBanner({ state, lakeId }: { state: AlertState; lakeId: string }) {
+export function StatusBanner({ state, lakeId, targetVillage }: { state: AlertState; lakeId: string; targetVillage?: string }) {
   const s = STYLES[state];
   const Icon =
     state === "NORMAL" ? CheckCircle2 : state === "UNKNOWN" ? HelpCircle : state === "EVACUATE" ? ShieldAlert : AlertTriangle;
+  const placeLabel = targetVillage && targetVillage !== "ALL" ? `${lakeId} → ${targetVillage.replace("_", " ")}` : lakeId;
 
   return (
     <div className={`rounded-xl border-l-4 ${s.bg} ${s.border} ${s.text} p-4 flex items-center justify-between gap-4 shadow-sm`}>
@@ -51,7 +52,7 @@ export function StatusBanner({ state, lakeId }: { state: AlertState; lakeId: str
         <div>
           <div className="flex items-center gap-2">
             <span className="font-bold tracking-wide text-lg">{s.label}</span>
-            <span className="text-xs font-mono px-2 py-0.5 rounded bg-white/70 border border-black/10">{lakeId}</span>
+            <span className="text-xs font-mono px-2 py-0.5 rounded bg-white/70 border border-black/10">{placeLabel}</span>
             <span className="text-xs font-semibold px-2 py-0.5 rounded bg-white/70 border border-black/10">PROTOTYPE</span>
           </div>
           <p className="text-sm mt-0.5">{s.desc}</p>

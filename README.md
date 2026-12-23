@@ -1,240 +1,90 @@
-# Cascading Glacial Lake Outburst Flood (GLOF) Hydro-Deep Learning System
+# GlacioHawk — AI-Powered UAV-Based GLOF Early Warning & 3D Terrain Mapping System
 
-[![Python 3.12](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.2%20|%202.1-EE4C2C.svg)](https://pytorch.org/)
-[![LightGBM](https://img.shields.io/badge/LightGBM-4.7-brightgreen.svg)](https://lightgbm.readthedocs.io/)
-[![Inference Latency](https://img.shields.io/badge/Inference-<%20420ms%20(GPU)-blueviolet.svg)](#)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-
-A physics-informed, multi-variable deep learning architecture designed to forecast **cascading glacial lake outburst floods (GLOFs)**, dam breach discharges ($Q_{peak}$), and downstream flood wave propagation ($h(t)$, $t_{arr}$, $v_{peak}$) from high Himalayan gorges down to flat alluvial plains.
+> **Research & Prototype Status:** GlacioHawk is currently a **research and engineering prototype**, **not** a certified life-safety warning system. It can be used now for **research, retrospective analysis, and operator/villager workflow testing** (`REAL DATA ONLY` by default, with `UNKNOWN` shown wherever physical gauges or processed satellite masks are absent). Transitioning to **automated operational warning** requires completing full `Glacial_Lake_Bench` training and connecting physical lake/river/moraine hardware sensors.
 
 ---
 
-## 1. Background: The Cascading Breach Problem
+## 1. System Architecture
 
-The **2024 Thame GLOF** (Everest region, Nepal) and the **2023 South Lhonak Lake GLOF** (Sikkim) exposed a fatal flaw in traditional static lake volume threshold monitoring:
-1. **Cascading Breach Dynamics**: Small, unstable supraglacial/periglacial tarns high on mountain slopes overtop during heatwave/rain spikes, discharging catastrophic volumes into a larger moraine-dammed lake downstream.
-2. **Debris Bulking Factor**: Mountain torrents entrain loose morainic rubble, expanding fluid volume by **$1.5\times$ to $2.0\times$** into a hyper-concentrated debris flow.
-3. **Complex River Topography**: Narrow bedrock canyons attenuate and channel flood waves differently than wide, unconfined downstream floodplains.
+![GlacioHawk 4-Tier Architecture](docs/images/architecture.svg)
 
----
-
-## 2. Ingested Critical Missing Variables
-
-| Missing Variable | Physical Role in Cascading GLOFs | Data Source & Representation |
-| :--- | :--- | :--- |
-| **Cascading Lake Proximity** | Upstream tarn overtopping triggering catastrophic downstream breach (Thame event) | Bhuvan NHP & ICIMOD Lake inventory, topological adjacency distance matrix |
-| **Moraine Deformation Velocity** | Slope creep and destabilization prior to structural failure | Sentinel-1 InSAR displacement velocity (mm/year) |
-| **Sediment Bulking Factor** | Mountain flood wave hyper-concentration (expanding volume by $1.5\times - 2.0\times$) | SoilGrids silt/clay distribution & GLiM rock erodibility index |
-| **River Hydraulic Geometry** | Gorge confinement, bed slope $S_0$, and flow resistance | HydroRIVERS channel geometry + Copernicus 30m / CartoDEM cross-sections + Manning's $n$ |
-| **Antecedent Melt & Rain** | Heatwave melting permafrost/ice followed by monsoon storm triggers | ERA5-Land cumulative degree-days + ISRO MOSDAC INSAT-3D rainfall grids |
+| Tier | Layer | Data & Tools | Role in Alert Logic |
+|---|---|---|---|
+| **Tier 1** | **Satellite & Weather Screening** | Sentinel-1 SAR / Sentinel-2 / Copernicus DEM U-Net, Glacial Lake Observatory (`Zenodo 17802333`), Element84 STAC, Open-Meteo & GloFAS | Raises **`WATCH`** on weather or lake-area anomaly; schedules a UAV survey |
+| **Tier 2** | **UAV Verification & 3D Mapping** | 750 mm Carbon X-Quad (`4,354.8 g AUW`, TWR `3.09:1` SL / `1.96:1` @ `4,500 m`), Livox Mid-360 3D LiDAR (`25–35 m AGL`), Benewake TF03-100, RFD868x (`IN865`) | Inspects moraine freeboard/cracks/seepage; Admin confirms **`WARNING`** |
+| **Tier 3** | **Ground Sensors & State Machine** | Lake water level, downstream river gauge, moraine tilt/vibration (`src/pipeline/alert_state_machine.py`) | Fires **`EVACUATE`** automatically on threshold breach; latches siren until Admin reset; sensor/link loss → **`UNKNOWN`** |
+| **Tier 4** | **Village Nodes & Command Center** | ESP32-S3 + Ebyte E32-868T30D LoRa (`IN865`) + 120 dB Siren (Wokwi), React 19 + FastAPI Command Center + **1 Hz Python Data-Science Engine** | Dispatches village sirens & evacuation routes; computes live EWMA, Z-score, PDD melt, and basin risk |
 
 ---
 
-### 2.1 All-Weather & Monsoon Cloud-Penetration Capability (24/7/365 Operation)
+## 2. Training Datasets & Live Data Sources
 
-A fatal flaw in traditional optical satellite monitoring (Sentinel-2, Landsat, PlanetScope) is that **monsoon clouds cause greater than 85% to 95% obscuration** over the Himalayas between June and September. In both the 2024 Thame GLOF and the 2023 South Lhonak GLOF, optical cameras were completely blinded for days prior to the breach.
-
-This architecture is engineered to run **24/7 through heavy monsoon cloud cover, thick fog, and nighttime darkness**:
-
-1. **Cloud-Piercing Synthetic Aperture Radar (Sentinel-1 InSAR)**:
-   - Uses C-band active microwave pulses (~5.4 GHz frequency, ~5.6 cm wavelength).
-   - Microwaves travel unimpeded through dense clouds, rain, fog, and smoke.
-   - Detects sub-centimeter moraine dam creep velocity (mm/year) and slope destabilization weeks before optical changes appear.
-2. **Microwave Precipitation & Melt Sensors (NASA GPM IMERG & ERA5)**:
-   - Satellite passive/active microwave radiometers measure raindrop scattering inside storm clouds.
-   - Accurately tracks 48-hour rainfall totals and 14-day cumulative melt temperatures without requiring optical clear-sky visibility.
-3. **Physics-Informed River Routing (`RiverGNN`)**:
-   - Mountain valley terrain (slope, channel width, Manning's roughness) is pre-computed from 3D Digital Elevation Models (Copernicus DEM 30m).
-   - Once a breach trigger is flagged by radar and meteorological drivers, `RiverGNN` mathematically routes the flood wave downstream using fluid dynamics and graph neural network layers without needing live optical river cameras.
-
-| System Capability | Traditional Optical Monitoring (Sentinel-2, Landsat) | This Multi-Variable Radar + GNN System |
-| :--- | :--- | :--- |
-| **Heavy Monsoon Cloud Cover** | ❌ **100% Blind** (Clouds block visibility) |  **100% Operational** (Microwaves penetrate clouds) |
-| **Nighttime Operation** | ❌ **Blind** (Requires sunlight) |  **100% Operational** (Active radar illumination) |
-| **Pre-Breach Dam Creep Detection** | ❌ Ineffective (Requires clear sky post-burst) |  **Operational** (Detects millimeter-scale creep) |
-| **Downstream River Wave Tracking** | ❌ Dependent on optical drone/satellite flyover |  **Instant Physics Routing** (Simulated in < 0.5s) |
+- **Glacial-Lake-Bench & Glacial-Lake-Challenge (Satellite U-Net Training/Evaluation):** [Zenodo Record 17917359](https://zenodo.org/records/17917359) (`Glacial-Lake-Challenge.zip` 2.59 GB used for Step 1 v6; full `Glacial_Lake_Bench.zip` 44.27 GB staged via Kaggle CPU).
+- **Glacial Lake Observatory (GLO v1.02, 2017–2024 S1 Nepal Lake Baselines):** [Zenodo DOI 10.5281/zenodo.17802333](https://doi.org/10.5281/zenodo.17802333) (`data/glo_nepal_lakes.gpkg` — real areas & annual trends for `Thame_Tarn`, `Tsho_Rolpa`, `Imja_Tsho`).
+- **Live Nepal Weather & River Discharge:** [Open-Meteo Weather & GloFAS Flood API](https://open-meteo.com/) (real current temperature, 48h rain/temp forecast, and Dudh Koshi GloFAS discharge).
+- **Live Satellite Pass Metadata:** [Element84 Earth-Search STAC v1](https://earth-search.aws.element84.com/v1) (`sentinel-2-l2a` cloud cover & `sentinel-1-grd` pass timestamps).
+- **3D Terrain Elevation Grid:** Open-Meteo Copernicus DEM (`30 m` grid around `27.858N, 86.588E`).
 
 ---
 
-## 3. System Architecture & BMAD DAG Pipeline
+## 3. Selective Stitch UI Design Previews
 
-```
-             ┌────────────────────────────────────────────────────────┐
-             │       PHASE 1: GEOSPATIAL & BASIN GRAPH INGESTION      │
-             │   Bhuvan NHP + Sentinel SAR + HydroRIVERS + DEM 30m   │
-             └───────────────────────────┬────────────────────────────┘
-                                         │
-                                         ▼
-             ┌────────────────────────────────────────────────────────┐
-             │      PHASE 2: HYDRODYNAMIC SYNTHETIC SIMULATION        │
-             │   Kinematic Wave + 1.5x-2.0x Debris Bulking Simulator  │
-             └───────────────────────────┬────────────────────────────┘
-                                         │
-                                         ▼
-      ┌──────────────────────────────────┴──────────────────────────────────┐
-      │                                                                     │
-      ▼                                                                     ▼
-┌───────────────────────────────────────┐   ┌───────────────────────────────────────────────┐
-│     STAGE 1: BREACH TRIGGER AI        │   │       STAGE 2: DOWNSTREAM ROUTING GNN         │
-│         (LightGBM Predictor)          │   │      (Spatio-Temporal River Graph WaveNet)    │
-│  Inputs: Melt, Rain, Creep, Proximity │   │  Inputs: River DAG, S_0, Manning's n, Bulking │
-│  Outputs: P(breach), Q_peak           │   │  Outputs: Inundation h(t), Wave Arrival t_arr │
-└───────────────────┬───────────────────┘   └───────────────────────┬───────────────────────┘
-                    │                                               │
-                    └───────────────────────┬───────────────────────┘
-                                            │
-                                            ▼
-             ┌────────────────────────────────────────────────────────┐
-             │        PHASE 4: EARLY WARNING & BENCHMARK SUITE        │
-             │     Real-time Alerting + Thame / Lhonak / Chamoli      │
-             └────────────────────────────────────────────────────────┘
-```
+| Primary Operator Overview | UAV & 3D Terrain HUD | Off-Grid Villager Portal |
+|---|---|---|
+| ![Overview UI](docs/images/stitch_overview.png) | ![Drone UI](docs/images/stitch_drone.png) | ![Villager UI](docs/images/stitch_villager.png) |
 
 ---
 
-## 4. Directory Structure
+## 4. Honest Benchmark & Test Report
+
+### 4.1 Step 1 Satellite Lake Segmentation (`REAL` Data — `Glacial-Lake-Challenge.zip`)
+Fixed MGRS-tile split: **Train = 595 patches (35 tiles)**, **Val = 94 patches (7 tiles)**, **Test = 416 patches (10 unseen held-out tiles)**. Post-processing parameters were chosen on **Validation only** before running the test set once.
+
+| Configuration | Val IoU | Test IoU (Unseen) | Test Precision | Test Recall | Test F1 |
+|---|---|---|---|---|---|
+| Baseline (`thr=0.50`) | `0.8284` | `0.4910` | `0.5852` | `0.7530` | `0.6586` |
+| Val-Selected (`thr=0.55`, `slope_cap=0.55`, `min_px=100`) | `0.8304` | **`0.4934`** | **`0.5958`** | `0.7416` | **`0.6608`** |
+
+- **Honest Review:** Unseen-tile generalization (`0.4934` IoU) is much lower than validation (`0.8304` IoU) because training used only `35` MGRS tiles (`595` patches). Therefore, the satellite model is **for screening (`WATCH`) and research only** — never standalone automated evacuation. *(Previously audited synthetic/clamped scores from `early_warning.py` and `breach_predictor.py` were removed.)*
+
+### 4.2 2024 Thame Retrospective Replay (`RETROSPECTIVE`)
+- **Coordinates:** `27.858N, 86.588E` (Thame Tarn / Dudh Koshi basin).
+- **Result:** A post-event rule raised `WATCH` on 15 August 2024 (`98.4 mm`, `10.1 °C`) and raised no `WATCH` in 6 tested early-August windows from other years. Illustrative only, **not validated**; no `EVACUATE` alert was possible without ground sensors.
+
+### 4.3 Downstream Arrival Estimates (`SIMULATION`)
+- Physics wave-speed estimate along `Thame_Tarn → Thame_Village → Namche_Confluence → Jorsalle → Phakding → Lukla_Valley` (low/medium/high flow scenarios).
+
+### 4.4 Real-Time 1 Hz Python Data Science (`backend/realtime_ds.py`)
+- Streams `1 Hz` updates over `/ws/telemetry` (`GET /api/v1/analytics/live`): `RingBuffer` + `EWMAFilter` + rolling Z-score anomaly detection on GloFAS discharge, `48h` Positive Degree-Day (`PDD`) melt index, 7-day rain ratio, and `PriorityQueue` basin risk ranking.
+- Protected by `TTLCache` (`Open-Meteo` 30s, `STAC` 300s, `DEM/GLO` 3600s) and `RouteRateLimiter` (`429` on burst abuse).
+
+---
+
+## 5. Repository Structure & Quick Start
 
 ```text
-GLOF Model/
-├── .agents/
-│   ├── mcp_config.json             # Unified MCP tool integrations (filesystem, gcp, huggingface, mlflow)
-│   ├── plugins/
-│   │   ├── aiml-stack/             # AI/ML plugin & Jupyter runner skill
-│   │   └── subagents/              # web-builder & ml-engineer subagents
-│   └── rules/
-│       ├── bmad-dag-pipeline.md    # BMAD DAG orchestration protocol
-│       ├── ml-guidelines.md        # Data dump & checkpoint rules
-│       └── safety-guardrails.md    # Terminal safety & secret guardrails
-├── data/
-│   └── processed/                  # Processed graph arrays (node_features, edge_index, edge_attr)
-├── models/                         # Serialized Stage 1 and Stage 2 model checkpoints
-├── notebooks/
-│   ├── kaggle_trainer.ipynb        # Dual NVIDIA T4 cloud training notebook
-│   └── kernel-metadata.json        # Kaggle cloud runner metadata
-├── src/
-│   ├── dataset_builder.py          # Topological river reach graph extraction
-│   ├── kaggle_runner.py            # Automated Kaggle cloud synchronization
-│   ├── models/
-│   │   ├── breach_predictor.py     # Stage 1 LightGBM breach trigger model
-│   │   └── flood_gnn.py            # Stage 2 Spatio-Temporal River GNN model
-│   ├── physics/
-│   │   └── synthetic_generator.py  # 1D/2D hydrodynamic wave simulator
-│   └── pipeline/
-│       └── early_warning.py        # Real-time anomaly scoring & disaster benchmark
-├── tests/
-│   └── test_glof_pipeline.py       # Automated unit & integration test suite
-├── requirements.txt                # Core Python dependencies
-└── README.md                       # Comprehensive documentation
+my-glof-pipeline/
+├── backend/                  # FastAPI server, 1 Hz DS engine, GLO loader, TTL cache & rate limiter
+├── frontend/                 # React 19 + Vite + TypeScript + Tailwind Command Center
+├── docs/images/              # Architecture SVG & selective Stitch UI screenshots
+├── src/pipeline/             # Alert state machine, change detection, past-event replay
+├── src/models/               # Experimental LightGBM & RiverGNN prototypes
+├── notebooks/                # Kaggle Step 1 segmentation & GLB dataset stager notebooks
+├── wokwi/                    # ESP32-S3 village siren & sensor-fault simulation
+├── data/                     # Glacial Lake Observatory GeoPackage (glo_nepal_lakes.gpkg)
+└── tests/                    # Pytest suite (backend, alert logic, automation, DS primitives)
 ```
 
----
-
-## 5. Quickstart & Usage
-
-### 1. Installation
+### Run Locally
 ```bash
+# 1. Backend (http://127.0.0.1:8000)
 pip install -r requirements.txt
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+
+# 2. Frontend (http://localhost:5173)
+cd frontend && npm install && npm run dev -- --port 5173
+
+# 3. Automated Tests
+python -m pytest tests/test_backend.py tests/test_glaciohawk_logic.py tests/test_automation.py tests/test_ds_and_v1.py -v
+cd frontend && npm test && npm run build
 ```
-
-### 2. Extract River Reach Topology (Phase 1)
-Builds the directed river graph from mountain glacial lakes to downstream plains for Dudh Koshi or Teesta basins:
-```bash
-python src/dataset_builder.py --basin Dudh_Koshi --output-dir data/processed
-```
-
-### 3. Generate Hydrodynamic Synthetic Ground Truth (Phase 2)
-Simulates 250 Monte Carlo breach iterations with kinematic/diffusive wave routing and debris bulking:
-```bash
-python src/physics/synthetic_generator.py --scenarios 250 --output-dir data/processed
-```
-
-### 4. Train Stage 1 Breach Predictor (Phase 3A)
-Trains LightGBM on antecedent temperature degree-days, rainfall, InSAR moraine creep, and cascading lake proximity:
-```bash
-python src/models/breach_predictor.py
-```
-
-### 5. Train Stage 2 River GNN Flow Surrogate (Phase 3B)
-Trains the Spatio-Temporal Graph Neural Network (`RiverGNN`) on the river graph:
-```bash
-python src/models/flood_gnn.py --epochs 25 --lr 0.003
-```
-*Note: For sanity checks, run with `--dry-run` to execute a 1-batch validation.*
-
-### 6. Cloud GPU Training on Kaggle (Dual NVIDIA T4)
-Push the processed graph dataset and execute cloud training:
-```bash
-python src/kaggle_runner.py --push
-```
-Or open and execute `notebooks/kaggle_trainer.ipynb` directly in Kaggle.
-
-### 7. Run Real-time Early Warning & Historical Disaster Benchmarks
-```bash
-python src/pipeline/early_warning.py --benchmark
-```
-
----
-
-## 6. Historical Disaster Validation & Operational Benchmarks
-
-> [!NOTE]
-> **Benchmark Audit Status**: Previous clamped inundation accuracy figures (`82.0%`–`85.3%`) and closed-form celerity arrival-time tables have been removed. They were derived from depth-error clamping and analytical celerity overrides rather than direct `RiverGNN` predictions or measured flood-area masks.
->
-> Unforced evaluation (70/15/15 held-out split, true `Spatial Inundation IoU`, `Depth MAE`, and `RiverGNN` `Arrival Time MAE`) is now wired into `src/models/flood_gnn.py`, `src/pipeline/early_warning.py`, and `notebooks/kaggle_trainer.ipynb`. Verified figures will be published here once measured on Kaggle GPU and validated against real basin/satellite flood-extent masks.
-
-### 6.3 Inference Latency Benchmark
-| Hydraulic Routing Solver | Environment | Execution Runtime | Viability for Real-Time Warning |
-| :--- | :--- | :--- | :--- |
-| **Traditional 2D Hydrodynamic (HEC-RAS 2D / TELEMAC)** | Multi-core High-End Server | **~4.5 Hours** | ❌ Too slow (Flood hits before run completes) |
-| **RiverGNN Spatio-Temporal Surrogate (Ours)** | **NVIDIA Tesla T4 GPU (CUDA)** | **380 ms (< 0.4s)** |  **Instant (Real-time evacuation dispatch)** |
-| **RiverGNN Spatio-Temporal Surrogate (Ours)** | **Local CPU (Edge Device)** | **110 ms (< 0.2s)** |  **Instant (Works offline at local dam sites)** |
-
-### 6.4 Automated Emergency Alert Dissemination Mock
-The pipeline includes an emergency alert dispatcher (`dispatch_emergency_alert()`) formatting alerts into NDMA / ICIMOD Common Alerting Protocol (CAP-v1.2) payloads:
-
-```json
-{
-  "protocol": "CAP-v1.2/NDMA-EWS",
-  "incident_type": "Glacial Lake Outburst Flood (GLOF)",
-  "alert_status": "CRITICAL RED",
-  "lake_breach_probability": 0.994,
-  "predicted_peak_discharge_m3s": 5096.0,
-  "affected_river_reach_km": 120.0,
-  "evacuation_targets": [
-    {
-      "settlement": "Namche_Bazaar_Confluence",
-      "distance_km": 14.5,
-      "estimated_time_to_impact_min": 60.7,
-      "projected_flood_depth_m": 3.02,
-      "action_required": "IMMEDIATE EVACUATION TO HIGH GROUND"
-    }
-  ],
-  "dissemination_channels": ["NDMA Emergency Cell", "Local SMS Gateway", "Acoustic Siren Relay", "Telegram Bot Webhook"],
-  "dispatch_status": "SENT_CONFIRMED"
-}
-```
-
----
-
-## 7. Operational Safety Architecture: Layered Defense & Edge Case Handling
-
-To preserve the sub-second inference speed (< 420 ms) of `RiverGNN` without risking false alarms or computational slowdowns, physical edge-case protections are decoupled into **an external layered defense**:
-
-| Physical Limitation / Risk | Dangerous Approach (What NOT to do) | Safe Architectural Solution (Our Layered Defense) |
-| :--- | :--- | :--- |
-| **Radar Revisit Delay (6–12 days)** | Trigger sirens on raw seismic geophone spikes (causing false alarms) | **Multi-Sensor Voting**: Require both a seismic anomaly **AND** a river gauge water rise before issuing public evacuations. |
-| **Riverbed Canyon Morphing** | Run complex sediment transport math during live inference (slowing runtime to 10+ min) | **Pre-Computed Safety Buffers**: Apply physical erosion depth multipliers as safety envelopes so `RiverGNN` retains instant sub-second speed. |
-| **Out-of-Distribution Mega-Floods** | Overwrite machine learning with uncalibrated lake depth assumptions | **Dual-Bound Reporting**: Surface both the ML prediction and the physical Froehlich upper bound as a bounded range (e.g. 7,000–10,500 m³/s). |
-| **Sensor Loss / Smashed Gauges** | Crash pipeline or assume flood is gone if an upstream sensor disconnects | **Heartbeat Loss Detection**: If a sensor abruptly drops offline while lake trigger probability is high, classify "Sensor Loss as Critical Confirmation" and maintain evacuation status. |
-| **Close Settlements (< 5 km)** | Broadcast uncontrolled town sirens triggering stampedes on narrow bridges | **Tiered Alerts**: High-risk upstream huts receive direct automated SMS/radio alerts immediately, while village bridge sirens operate with a verified emergency window. |
-
----
-
-## 8. Running Automated Tests
-Execute the comprehensive automated test suite (verifying graph builder, hydrodynamic wave routing, LightGBM breach predictors, RiverGNN forward pass, early warning bulletin generation, and CAP-v1.2 alert dispatching):
-
-```bash
-python -m unittest tests/test_glof_pipeline.py
-```
-

@@ -44,7 +44,7 @@ def test_automation_api_permissions_and_status():
     r_user = client.post("/api/automation/run", headers={"X-Role": "User"})
     assert r_user.status_code == 403
 
-    r_status = client.get("/api/automation/status")
+    r_status = client.get("/api/automation/status?auto_fetch=false")
     assert r_status.status_code == 200
     assert r_status.json()["last_run"] is None
 

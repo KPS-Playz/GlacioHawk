@@ -1,85 +1,90 @@
 // GlacioHawk Village Node — Wokwi Simulation (Deliverable 4)
-// Tests:
-// 1. Sensor trip (water level >= EVACUATE threshold)
-// 2. LoRa message transmission (EXPLICITLY SIMULATED over Serial)
-// 3. Local acoustic siren + red EVACUATE LED (fires automatically, no human approval)
-// 4. Heartbeat / link loss -> STATUS: UNKNOWN (never shown as safe)
+// 1. Sensor trip -> automatic EVACUATE siren, LATCHED until manual reset button (PIN 12)
+// 2. Sensor-OK switch (PIN 13): HIGH = sensor OK, LOW = sensor failure -> UNKNOWN (not NORMAL)
+// 3. Heartbeat / link loss (PIN 14) -> STATUS: UNKNOWN (never safe)
+// 4. LoRa transmission is EXPLICITLY SIMULATED over Serial
 
-const int PIN_WATER_SENSOR = 34; // Analog potentiometer simulating river/lake level (0..5.0m)
+const int PIN_WATER_SENSOR = 34; // Potentiometer (0..5.0m)
 const int PIN_LINK_OK      = 14; // Slide switch: HIGH = heartbeat OK, LOW = link lost
+const int PIN_SENSOR_OK    = 13; // Slide switch: HIGH = sensor OK, LOW = sensor failure -> UNKNOWN
+const int PIN_RESET_BTN    = 12; // Pushbutton (INPUT_PULLUP, LOW = manual reset)
 const int PIN_SIREN        = 25; // Buzzer
-const int PIN_FAULT_LED    = 26; // Yellow LED: link/heartbeat fault (UNKNOWN)
-const int PIN_EVAC_LED     = 27; // Red LED: EVACUATE siren active
+const int PIN_FAULT_LED    = 26; // Yellow LED: link/sensor UNKNOWN
+const int PIN_EVAC_LED     = 27; // Red LED: latched EVACUATE siren
 
 const float EVACUATE_THRESHOLD_M = 3.0;
 const unsigned long HEARTBEAT_TIMEOUT_MS = 5000;
 
 unsigned long lastHeartbeatMs = 0;
-bool sirenActive = false;
+bool sirenLatched = false;
 bool linkUnknown = false;
+bool sensorFaultActive = false;
 
 void sendSimulatedLoRa(const char* status, float levelM) {
-  // LoRa RF transmission is SIMULATED via Serial log in Wokwi
   Serial.print("[LORA_TX_SIMULATED] {\"node\":\"V1_Thame\",\"status\":\"");
   Serial.print(status);
   Serial.print("\",\"level_m\":");
   Serial.print(levelM, 2);
-  Serial.print(",\"siren\":");
-  Serial.print(sirenActive ? "true" : "false");
+  Serial.print(",\"siren_latched\":");
+  Serial.print(sirenLatched ? "true" : "false");
   Serial.println("}");
 }
 
 void setup() {
   Serial.begin(115200);
   pinMode(PIN_LINK_OK, INPUT);
+  pinMode(PIN_SENSOR_OK, INPUT);
+  pinMode(PIN_RESET_BTN, INPUT_PULLUP);
   pinMode(PIN_SIREN, OUTPUT);
   pinMode(PIN_FAULT_LED, OUTPUT);
   pinMode(PIN_EVAC_LED, OUTPUT);
   lastHeartbeatMs = millis();
-  Serial.println("[INIT] GlacioHawk Village Node ready (Prototype, not certified; LoRa is SIMULATED)");
+  Serial.println("[INIT] GlacioHawk Village Node ready (LoRa is SIMULATED)");
 }
 
 void loop() {
-  int raw = analogRead(PIN_WATER_SENSOR);
-  float levelM = (raw / 4095.0) * 5.0; // 0.0m to 5.0m
+  bool sensorOk = digitalRead(PIN_SENSOR_OK) == HIGH;
   bool linkOk = digitalRead(PIN_LINK_OK) == HIGH;
+  bool manualReset = digitalRead(PIN_RESET_BTN) == LOW;
+  float levelM = (analogRead(PIN_WATER_SENSOR) / 4095.0) * 5.0;
 
   if (linkOk) {
     lastHeartbeatMs = millis();
-    if (linkUnknown) {
-      linkUnknown = false;
-      digitalWrite(PIN_FAULT_LED, LOW);
-      Serial.println("[LINK] Heartbeat restored -> STATUS: ONLINE");
-      sendSimulatedLoRa("ONLINE", levelM);
-    }
-  } else if (millis() - lastHeartbeatMs > HEARTBEAT_TIMEOUT_MS) {
-    if (!linkUnknown) {
-      linkUnknown = true;
-      digitalWrite(PIN_FAULT_LED, HIGH);
-      Serial.println("[LINK_LOSS] Heartbeat timeout -> STATUS: UNKNOWN (never safe)");
-      sendSimulatedLoRa("UNKNOWN", levelM);
-    }
+    linkUnknown = false;
+  } else if (millis() - lastHeartbeatMs > HEARTBEAT_TIMEOUT_MS && !linkUnknown) {
+    linkUnknown = true;
+    Serial.println("[LINK_LOSS] Heartbeat timeout -> STATUS: UNKNOWN (never safe)");
+    sendSimulatedLoRa("UNKNOWN", levelM);
   }
 
-  // Automatic EVACUATE on sensor trip (fires locally even if upstream link is UNKNOWN)
-  if (levelM >= EVACUATE_THRESHOLD_M) {
-    if (!sirenActive) {
-      sirenActive = true;
-      digitalWrite(PIN_EVAC_LED, HIGH);
-      tone(PIN_SIREN, 1000);
-      Serial.print("[SENSOR_TRIP] Water level ");
-      Serial.print(levelM, 2);
-      Serial.println(" m >= 3.00 m -> [SIREN_ON] Automatic EVACUATE siren active");
-      sendSimulatedLoRa("EVACUATE", levelM);
-    }
-  } else {
-    if (sirenActive) {
-      sirenActive = false;
-      digitalWrite(PIN_EVAC_LED, LOW);
-      noTone(PIN_SIREN);
-      Serial.println("[INFO] Water level below threshold -> [SIREN_OFF]");
-      sendSimulatedLoRa(linkUnknown ? "UNKNOWN" : "NORMAL", levelM);
-    }
+  if (!sensorOk && !sensorFaultActive) {
+    sensorFaultActive = true;
+    Serial.println("[SENSOR_FAILURE] Sensor-OK switch LOW -> STATUS: UNKNOWN (not NORMAL)");
+    sendSimulatedLoRa("UNKNOWN", -1.0);
+  } else if (sensorOk) {
+    sensorFaultActive = false;
+  }
+
+  digitalWrite(PIN_FAULT_LED, (linkUnknown || sensorFaultActive) ? HIGH : LOW);
+
+  // Automatic EVACUATE on valid sensor trip — LATCHED until manual reset
+  if (!sensorFaultActive && levelM >= EVACUATE_THRESHOLD_M && !sirenLatched) {
+    sirenLatched = true;
+    digitalWrite(PIN_EVAC_LED, HIGH);
+    tone(PIN_SIREN, 1000);
+    Serial.print("[SENSOR_TRIP] Level ");
+    Serial.print(levelM, 2);
+    Serial.println(" m >= 3.00 m -> [SIREN_LATCHED] EVACUATE");
+    sendSimulatedLoRa("EVACUATE", levelM);
+  }
+
+  // Manual reset only clears siren when water is below threshold and no fault
+  if (manualReset && sirenLatched) {
+    sirenLatched = false;
+    digitalWrite(PIN_EVAC_LED, LOW);
+    noTone(PIN_SIREN);
+    Serial.println("[MANUAL_RESET] Siren unlatched by operator.");
+    sendSimulatedLoRa((linkUnknown || sensorFaultActive) ? "UNKNOWN" : "NORMAL", levelM);
   }
 
   delay(500);

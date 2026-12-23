@@ -22,12 +22,18 @@ def test_role_permissions_hold_2s_and_audit_log():
     app = create_app(db_path=":memory:")
     client = TestClient(app)
 
-    # User cannot confirm WATCH or modify thresholds
+    # User cannot confirm WATCH or modify thresholds or trigger evacuate
     r = client.post("/api/alerts/watch", json={"actor": "u1", "reason": "test"}, headers={"X-Role": "User"})
     assert r.status_code == 403
+    assert client.post("/api/alerts/evacuate", json={"actor": "u1", "hold_confirmed": True}, headers={"X-Role": "User"}).status_code == 403
 
     r = client.post("/api/alerts/thresholds", json={"actor": "s1", "lake_level_evacuate_m": 1.5}, headers={"X-Role": "Service"})
     assert r.status_code == 403
+
+    # Service CAN trigger manual Hold-2s EVACUATE
+    svc_evac = client.post("/api/alerts/evacuate", json={"actor": "svc-1", "villages": ["Thame_Village"], "hold_confirmed": True}, headers={"X-Role": "Service"})
+    assert svc_evac.status_code == 200
+    assert svc_evac.json()["siren_active"] is True
 
     # Admin confirms WATCH -> WARNING -> Hold-2s EVACUATE
     assert client.post("/api/alerts/watch", json={"actor": "a1", "reason": "S1 anomaly"}, headers={"X-Role": "Admin"}).status_code == 200
@@ -73,3 +79,23 @@ def test_service_escalation_heartbeat_unknown_and_auto_siren():
     sens = client.post("/api/sensors/ingest", json={"lake_level_rise_m": 4.5, "river_level_rise_m": None}).json()
     assert sens["state"] == "EVACUATE"
     assert sens["siren_active"] is True
+
+
+def test_cancel_alert_and_glo_lakes():
+    client = TestClient(create_app())
+    # Admin can cancel an active EVACUATE alert; Service/User are forbidden (403)
+    client.post("/api/alerts/manual-evacuate", json={"actor": "admin-1", "target_villages": []}, headers={"X-Role": "Admin"})
+    for role in ("User", "Service"):
+        r_forbid = client.post("/api/alerts/cancel", json={"actor": role.lower()}, headers={"X-Role": role})
+        assert r_forbid.status_code == 403
+    r_ok = client.post("/api/alerts/cancel", json={"actor": "admin-1"}, headers={"X-Role": "Admin"})
+    assert r_ok.status_code == 200
+    assert r_ok.json()["state"] == "NORMAL"
+    assert r_ok.json()["siren_active"] is False
+
+    # /api/v1/lakes returns real GLO S1 2017-2024 areas for Nepal lakes
+    lakes = client.get("/api/v1/lakes").json()
+    thame = next(item for item in lakes["items"] if item["lake_id"] == "Thame_Tarn")
+    assert thame["data_label"] == "REAL_GLO_S1_2017_2024"
+    assert thame["area_km2"] is not None
+

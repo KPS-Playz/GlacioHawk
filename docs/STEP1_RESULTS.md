@@ -47,3 +47,9 @@
 - `S2A_42SWE_20200913_1_L2A_188.tif` (`42SWE`): `TP=0, FP=278, FN=79, IoU=0.0`
 - `S2A_42SWE_20200913_0_L2A_188.tif` (`42SWE`): `TP=0, FP=122, FN=79, IoU=0.0`
 
+---
+
+## Step 1 v5 Result (`resnet50 + TTA`, `REAL`)
+- **Status:** **No IoU improvement** over `v3` (`0.4463`) or `v4` (`0.4157 ± 0.0203`, seed 42 `0.4388`).
+- **Held-out 10 Test Tiles:** `IoU = 0.4142`, `F1 = 0.5858`, `Precision = 0.5136`, `Recall = 0.6816`.
+
