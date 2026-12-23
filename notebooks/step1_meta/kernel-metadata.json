@@ -7,5 +7,10 @@
   "is_private": "true",
   "enable_gpu": "true",
   "enable_internet": "true",
-  "dataset_sources": []
+  "dataset_sources": [
+    "tgashwinyt/glaciohawk-glb-part1",
+    "tgashwinyt/glaciohawk-glb-part2",
+    "tgashwinyt/glaciohawk-glb-part3",
+    "tgashwinyt/glaciohawk-glb-part4"
+  ]
 }
