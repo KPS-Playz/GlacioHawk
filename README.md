@@ -41,6 +41,11 @@
 
 ![GlacioHawk Drone Circuit Diagram](docs/images/drone_circuit_diagram.png)
 
+### Gazebo & RViz Survey Simulation (`south_lhonak.world`)
+Highlight clip (`12×` speed, `90s–270s` lawnmower survey path + `/hawk/camera/image` feed). Full compressed recording: [gazebo_simulation.mp4](docs/gazebo_simulation.mp4) (`3.9 MB`).
+
+![GlacioHawk Gazebo Simulation](docs/images/gazebo_simulation.gif)
+
 ---
 
 ## 5. Honest Benchmark & Test Report

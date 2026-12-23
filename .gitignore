@@ -44,3 +44,6 @@ frontend/dist/
 .pytest_cache/
 data/*.db*
 stitch_glaciohawk_flood_warning_dashboard.zip
+
+# Large raw simulation video (>100 MB GitHub limit; compressed copy tracked)
+docs/gazebo simulation.mp4
