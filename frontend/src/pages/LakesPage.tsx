@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Cloud, HelpCircle, Radar } from "lucide-react";
 import { api, type LakeRegistryItem } from "../api";
+import { HISTORICAL_GLOF_PATTERNS } from "../utils/roleGuidance";
 
 interface StacView {
   lake_id: string;
@@ -178,6 +179,23 @@ export function LakesPage({ activeLake, onSelectLake }: Props) {
             <span><strong>{evalRes.status}</strong> — {evalRes.reason || "Evaluated against seasonal baseline"}</span>
           </div>
         )}
+      </div>
+
+      {/* Historical Nepal & India GLOF Pattern Guide */}
+      <div className="bg-white rounded-xl border border-[#C1C7CF]/70 p-4 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <h3 className="font-display font-semibold text-[#003C5B]">Nepal & India GLOF Incident Pattern Guide</h3>
+          <span className="font-mono-tabular text-[10px] px-2 py-0.5 rounded bg-[#EDEEF1] text-[#41474E]">1985–2024 RESEARCH</span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+          {HISTORICAL_GLOF_PATTERNS.map((p) => (
+            <div key={p.event} className="p-2.5 rounded-lg bg-[#F8F9FD] border border-[#E1E2E6] space-y-0.5">
+              <div className="font-semibold text-[#191C1F]">{p.event}</div>
+              <div className="text-[#41474E]">{p.trigger}</div>
+              <div className="text-[11px] font-medium text-[#003C5B]">Rule: {p.rule}</div>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

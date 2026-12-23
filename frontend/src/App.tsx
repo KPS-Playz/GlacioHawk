@@ -137,8 +137,17 @@ export function App() {
         )}
 
         <main className="flex-1 p-4 sm:p-6 pb-20 md:pb-6 space-y-5 max-w-6xl w-full mx-auto">
-          {error && <StatusBanner state="UNKNOWN" lakeId={activeLake} />}
-          {overview && <StatusBanner state={overview.state} lakeId={tab === "Lakes" ? activeLake : overview.lake_id} targetVillage={targetVillage} />}
+          {error && <StatusBanner state="UNKNOWN" lakeId={activeLake} role={role} />}
+          {overview && (
+            <StatusBanner
+              state={overview.state}
+              lakeId={tab === "Lakes" ? activeLake : overview.lake_id}
+              targetVillage={targetVillage}
+              role={role}
+              hasLakeGauge={overview.gauges?.lake_level_m != null}
+              faultedCount={overview.village_nodes.filter((n) => n.fault).length}
+            />
+          )}
 
           {overview && role !== "User" && tab === "Overview" && (
             <OverviewPage overview={overview} climate={climate} alerts={alerts} busy={busy} onAction={runAction} isAdmin={role === "Admin"} demoMode={demoMode} liveDs={liveDs} />
