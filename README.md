@@ -35,9 +35,17 @@
 
 ---
 
-## 4. Honest Benchmark & Test Report
+## 4. Drone Circuit Diagram (`Proposed, Untested`)
 
-### 4.1 Step 1 Satellite Lake Segmentation (`REAL` Data — `Glacial-Lake-Challenge.zip`)
+> **Schematic Note:** `GlacioHawk schematic | proposed, untested | 23-12-2026` — 12S 16 Ah propulsion (`4× U8 Lite` + `60 A ESC`), `Pixhawk 6C` flight controller, `M10 GPS`, `SiK radio`, `Rangefinder`, `Jetson Orin NX`, `A8 Mini camera`, `MK15 air unit`, Ethernet switch, and thermal heaters.
+
+![GlacioHawk Drone Circuit Diagram](docs/images/drone_circuit_diagram.png)
+
+---
+
+## 5. Honest Benchmark & Test Report
+
+### 5.1 Step 1 Satellite Lake Segmentation (`REAL` Data — `Glacial-Lake-Challenge.zip`)
 Fixed MGRS-tile split: **Train = 595 patches (35 tiles)**, **Val = 94 patches (7 tiles)**, **Test = 416 patches (10 unseen held-out tiles)**. Post-processing parameters were chosen on **Validation only** before running the test set once.
 
 | Configuration | Val IoU | Test IoU (Unseen) | Test Precision | Test Recall | Test F1 |
@@ -47,20 +55,20 @@ Fixed MGRS-tile split: **Train = 595 patches (35 tiles)**, **Val = 94 patches (7
 
 - **Honest Review:** Unseen-tile generalization (`0.4934` IoU) is much lower than validation (`0.8304` IoU) because training used only `35` MGRS tiles (`595` patches). Therefore, the satellite model is **for screening (`WATCH`) and research only** — never standalone automated evacuation. *(Previously audited synthetic/clamped scores from `early_warning.py` and `breach_predictor.py` were removed.)*
 
-### 4.2 2024 Thame Retrospective Replay (`RETROSPECTIVE`)
+### 5.2 2024 Thame Retrospective Replay (`RETROSPECTIVE`)
 - **Coordinates:** `27.858N, 86.588E` (Thame Tarn / Dudh Koshi basin).
 - **Result:** A post-event rule raised `WATCH` on 15 August 2024 (`98.4 mm`, `10.1 °C`) and raised no `WATCH` in 6 tested early-August windows from other years. Illustrative only, **not validated**; no `EVACUATE` alert was possible without ground sensors.
 
-### 4.3 Downstream Arrival Estimates (`SIMULATION`)
+### 5.3 Downstream Arrival Estimates (`SIMULATION`)
 - Physics wave-speed estimate along `Thame_Tarn → Thame_Village → Namche_Confluence → Jorsalle → Phakding → Lukla_Valley` (low/medium/high flow scenarios).
 
-### 4.4 Real-Time 1 Hz Python Data Science (`backend/realtime_ds.py`)
+### 5.4 Real-Time 1 Hz Python Data Science (`backend/realtime_ds.py`)
 - Streams `1 Hz` updates over `/ws/telemetry` (`GET /api/v1/analytics/live`): `RingBuffer` + `EWMAFilter` + rolling Z-score anomaly detection on GloFAS discharge, `48h` Positive Degree-Day (`PDD`) melt index, 7-day rain ratio, and `PriorityQueue` basin risk ranking.
 - Protected by `TTLCache` (`Open-Meteo` 30s, `STAC` 300s, `DEM/GLO` 3600s) and `RouteRateLimiter` (`429` on burst abuse).
 
 ---
 
-## 5. Repository Structure & Quick Start
+## 6. Repository Structure & Quick Start
 
 ```text
 my-glof-pipeline/
