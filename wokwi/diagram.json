@@ -1,37 +1,208 @@
 {
-  "version": 1,
-  "author": "GlacioHawk",
-  "editor": "wokwi",
-  "parts": [
-    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
-    { "type": "wokwi-potentiometer", "id": "level_sensor", "top": -80, "left": -140, "attrs": {} },
-    { "type": "wokwi-slide-switch", "id": "link_switch", "top": 40, "left": -140, "attrs": {} },
-    { "type": "wokwi-slide-switch", "id": "sensor_ok_switch", "top": 120, "left": -140, "attrs": {} },
-    { "type": "wokwi-pushbutton", "id": "reset_btn", "top": 200, "left": -140, "attrs": { "color": "blue" } },
-    { "type": "wokwi-buzzer", "id": "siren", "top": -60, "left": 180, "attrs": { "volume": "0.5" } },
-    { "type": "wokwi-led", "id": "fault_led", "top": 60, "left": 180, "attrs": { "color": "yellow" } },
-    { "type": "wokwi-led", "id": "evac_led", "top": 120, "left": 180, "attrs": { "color": "red" } }
+ "version": 1,
+ "author": "GlacioHawk",
+ "editor": "wokwi",
+ "parts": [
+  {
+   "type": "wokwi-esp32-devkit-v1",
+   "id": "esp",
+   "left": 0,
+   "top": 0,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-potentiometer",
+   "id": "pot",
+   "left": -180,
+   "top": -40,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-slide-switch",
+   "id": "sens",
+   "left": -170,
+   "top": 70,
+   "attrs": {
+    "value": "1"
+   }
+  },
+  {
+   "type": "wokwi-slide-switch",
+   "id": "link",
+   "left": -170,
+   "top": 140,
+   "attrs": {
+    "value": "1"
+   }
+  },
+  {
+   "type": "wokwi-pushbutton",
+   "id": "rst",
+   "left": -180,
+   "top": 200,
+   "attrs": {
+    "color": "green",
+    "label": "RESET"
+   }
+  },
+  {
+   "type": "wokwi-led",
+   "id": "red",
+   "left": 170,
+   "top": -60,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "type": "wokwi-led",
+   "id": "yel",
+   "left": 230,
+   "top": -60,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "type": "wokwi-resistor",
+   "id": "r1",
+   "left": 160,
+   "top": 10,
+   "attrs": {
+    "value": "220"
+   }
+  },
+  {
+   "type": "wokwi-resistor",
+   "id": "r2",
+   "left": 220,
+   "top": 50,
+   "attrs": {
+    "value": "220"
+   }
+  },
+  {
+   "type": "wokwi-buzzer",
+   "id": "bz",
+   "left": 170,
+   "top": 110,
+   "attrs": {}
+  }
+ ],
+ "connections": [
+  [
+   "esp:TX0",
+   "$serialMonitor:RX",
+   "",
+   []
   ],
-  "connections": [
-    [ "esp:TX", "$serialMonitor:RX", "", [] ],
-    [ "esp:RX", "$serialMonitor:TX", "", [] ],
-    [ "level_sensor:VCC", "esp:3V3", "red", [] ],
-    [ "level_sensor:GND", "esp:GND.1", "black", [] ],
-    [ "level_sensor:SIG", "esp:34", "green", [] ],
-    [ "link_switch:1", "esp:3V3", "red", [] ],
-    [ "link_switch:2", "esp:14", "blue", [] ],
-    [ "link_switch:3", "esp:GND.1", "black", [] ],
-    [ "sensor_ok_switch:1", "esp:3V3", "red", [] ],
-    [ "sensor_ok_switch:2", "esp:13", "purple", [] ],
-    [ "sensor_ok_switch:3", "esp:GND.1", "black", [] ],
-    [ "reset_btn:1.l", "esp:12", "cyan", [] ],
-    [ "reset_btn:2.l", "esp:GND.1", "black", [] ],
-    [ "siren:1", "esp:25", "orange", [] ],
-    [ "siren:2", "esp:GND.2", "black", [] ],
-    [ "fault_led:A", "esp:26", "yellow", [] ],
-    [ "fault_led:C", "esp:GND.2", "black", [] ],
-    [ "evac_led:A", "esp:27", "red", [] ],
-    [ "evac_led:C", "esp:GND.2", "black", [] ]
+  [
+   "esp:RX0",
+   "$serialMonitor:TX",
+   "",
+   []
   ],
-  "dependencies": {}
+  [
+   "pot:VCC",
+   "esp:3V3",
+   "green",
+   []
+  ],
+  [
+   "pot:GND",
+   "esp:GND.2",
+   "green",
+   []
+  ],
+  [
+   "pot:SIG",
+   "esp:D34",
+   "green",
+   []
+  ],
+  [
+   "sens:2",
+   "esp:D32",
+   "green",
+   []
+  ],
+  [
+   "sens:3",
+   "esp:GND.2",
+   "green",
+   []
+  ],
+  [
+   "link:2",
+   "esp:D33",
+   "green",
+   []
+  ],
+  [
+   "link:3",
+   "esp:GND.2",
+   "green",
+   []
+  ],
+  [
+   "rst:1.l",
+   "esp:D27",
+   "green",
+   []
+  ],
+  [
+   "rst:2.l",
+   "esp:GND.2",
+   "green",
+   []
+  ],
+  [
+   "esp:D25",
+   "r1:1",
+   "green",
+   []
+  ],
+  [
+   "r1:2",
+   "red:A",
+   "green",
+   []
+  ],
+  [
+   "red:C",
+   "esp:GND.1",
+   "green",
+   []
+  ],
+  [
+   "esp:D26",
+   "r2:1",
+   "green",
+   []
+  ],
+  [
+   "r2:2",
+   "yel:A",
+   "green",
+   []
+  ],
+  [
+   "yel:C",
+   "esp:GND.1",
+   "green",
+   []
+  ],
+  [
+   "esp:D14",
+   "bz:2",
+   "green",
+   []
+  ],
+  [
+   "bz:1",
+   "esp:GND.1",
+   "green",
+   []
+  ]
+ ]
 }
